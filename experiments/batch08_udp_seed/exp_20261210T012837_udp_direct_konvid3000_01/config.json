@@ -1,0 +1,23 @@
+{
+  "protocol": "RTSP",
+  "transport": "udp",
+  "transport_scope": "客户端拉流传输方式；推流侧始终 rtsp/tcp（推流侧不是被测对象）",
+  "loss_pct_configured": 0.0,
+  "loss_supported": true,
+  "relay_seed": null,
+  "client_url": "rtsp://127.0.0.1:8554/live",
+  "publish_url": "rtsp://127.0.0.1:8554/live",
+  "publish_mode": "ffmpeg -re -stream_loop -1 -c copy",
+  "source_media": "src_konvid_1080p30_3000k.mp4",
+  "client_duration_s": 20.0,
+  "mediamtx_config": "D:\\proj\\7.实习项目\\1.项目\\2.StreamQoELab\\config\\mediamtx.yml",
+  "network_profile": "udp_direct_konvid3000",
+  "network_applied": {
+    "delay_ms": 0,
+    "jitter_ms": 0,
+    "rate_kbps": 0,
+    "loss_pct": 0.0
+  },
+  "network_note": "UDP 直连 MediaMTX（不经中继），用于核验中继自身开销，不与丢包档混算",
+  "network_observed": {}
+}

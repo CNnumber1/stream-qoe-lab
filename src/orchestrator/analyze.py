@@ -34,7 +34,10 @@ from pathlib import Path
 
 BASE = Path(__file__).resolve().parents[2]
 EXP_ROOT = BASE / "experiments"
-PROFILE_ORDER = ["normal", "delay_200", "jitter_100_50", "rate_3500", "rate_2000"]
+PROFILE_ORDER = ["normal", "delay_200", "jitter_100_50", "rate_3500", "rate_2000",
+                 # v0.6 B5：UDP 丢包对照链（顺序即「从无劣化到有劣化」的阅读顺序）
+                 "udp_direct_konvid3000", "udp_loss0_konvid3000", "udp_loss1_konvid3000",
+                 "udp_loss3_konvid3000", "udp_loss3_konvid1500"]
 
 # 起播缓冲阈值：模型假设值，不是任何真实播放器的实际配置。
 # 取 1.0s 的理由：低于它会让"起播慢"看起来像"播放中卡顿"，掩盖两类不同问题；
@@ -154,13 +157,29 @@ STANDARD_METRICS = [
         "planned": "在采集器侧统计 demux 出的 packet.size 累计，按窗口求平均",
     },
     {
-        "standard": "packet_loss_pct（链路丢包率）",
+        "standard": "packet_loss_pct（中继侧 RTP 丢包率）",
+        "unit": "%",
+        "status": "MEASURED",
+        "proxy_field": "relay_effective_loss_pct",
+        "proxy_equivalent": True,
+        "missing_reason": "",
+        "planned": "v0.6 B5 已做：RTSP over UDP + rtsp_udp_relay 在 RTP 路径按概率丢包，"
+                   "0%/1%/3% 三档 + UDP 直连对照，实测值写入 proxy_stats.json。"
+                   "边界：只丢 RTP（RTCP 无条件转发）、均匀独立丢包（无 burst/reorder）、"
+                   "注入点在中继而非网卡。此值等于中继侧实际丢包率，"
+                   "不等于客户端端到端丢包率（见下一条 e2e_packet_loss_pct）。",
+    },
+    {
+        "standard": "e2e_packet_loss_pct（客户端端到端丢包率）",
         "unit": "%",
         "status": "NOT_MEASURED",
         "proxy_field": None,
         "proxy_equivalent": False,
-        "missing_reason": "RTSP over TCP 下丢包被重传掩盖，代理也无法真实丢包（loss_supported=false）",
-        "planned": "B5：RTSP over UDP + netem 等效丢包注入，1%/3% 两档 + normal 对照",
+        "missing_reason": "客户端侧只记录解码帧与 PTS，未统计收到的 RTP 序号，"
+                          "因此回环内核缓冲溢出、UDP 校验失败等链路尾部丢包未被单独计数；"
+                          "现有 relay_effective_loss_pct 是注入点丢包率，不能顶替端到端丢包率。",
+        "planned": "可选：在采集器侧解析 RTP 序号做收包缺口统计（需改 PyAV 自定义 IO），"
+                   "或在两端同时抓包比对；当前不作为必修项。",
     },
     {
         "standard": "jitter_actual_ms（到达间隔抖动）",
@@ -281,6 +300,10 @@ def load_batch(batch: str) -> list[dict]:
         # 传入采集窗口结束时刻，使"窗口结束仍未到达的媒体时间"也算缺水，
         # 否则重度拥塞档（帧数远低于墙钟）会被模型算成"比轻度拥塞还顺"。
         playback = _playback_from_trace(mf.parent, window_ms=(duration * 1000.0) if duration else None)
+        # v0.6 B5：帧级断裂证据。丢包后 PTS 会出现 >1.6 倍帧间隔的跳变，
+        # 这是「客户端真的少了帧」的直接证据，比 delivery_ratio 更能定位问题；
+        # 缺轨迹时一律 None（未测），不填 0。
+        gap = _frame_gaps_from_trace(mf.parent)
         # 三段拆解：把首帧延迟这个黑盒拆成「会话建立 / 等待首包 / 首包到可解码」，
         # 用于回答「施加了 X ms 单向延迟，为什么首帧慢了 N 倍」这类追问。
         t_conn = c.get("t0_to_connect_ms")
@@ -314,8 +337,48 @@ def load_batch(batch: str) -> list[dict]:
             "rebuffering_ratio": playback.get("rebuffering_ratio"),
             "buffer_min_ms": playback.get("buffer_min_ms"),
             "frame_trace_rows": (c.get("frame_trace") or {}).get("rows"),
+            # v0.6 B5 新增：丢包链路证据。relay_* 来自中继侧 proxy_stats.json，
+            # 是「实际丢了多少个 RTP 包」的计数，不是配置文件里的期望值——
+            # 报告只能引用 *_effective_loss_pct，禁止用 loss_pct_configured 当实测。
+            "transport": cfg.get("transport"),
+            "decode_errors": c.get("decode_errors"),
+            "loss_pct_configured": cfg.get("loss_pct_configured"),
+            "relay_rtp_recv": (cfg.get("network_observed") or {}).get("totals", {}).get("rtp_recv_packets"),
+            "relay_rtp_dropped": (cfg.get("network_observed") or {}).get("totals", {}).get("rtp_dropped_packets"),
+            "relay_effective_loss_pct": (cfg.get("network_observed") or {}).get("totals", {}).get("effective_loss_pct"),
+            "frame_gaps": gap.get("frame_gap_count"),
+            "frame_gap_media_ms": gap.get("frame_gap_media_ms"),
         })
     return rows
+
+
+GAP_RATIO_THRESHOLD = 1.6  # >1.6 倍帧间隔才算断裂；抖动/可变帧率会导致轻微不齐，避免误报
+
+
+def _frame_gaps_from_trace(exp_dir: Path) -> dict:
+    """统计 PTS 断裂：相邻解码帧 PTS 差超过 1.6 倍中位帧间隔即算一次断裂。
+
+    这条指标回答的是「丢包之后客户端到底少了多少媒体时间」，用 PTS 而非墙钟，
+    因此不受网络到达抖动影响。缺轨迹或帧数过少时返回空 dict（视为未测）。
+    """
+    path = exp_dir / "frames.csv"
+    if not path.exists():
+        return {}
+    try:
+        with open(path, newline="", encoding="utf-8-sig") as f:
+            pts = [float(r["pts_s"]) for r in csv.DictReader(f) if r.get("pts_s")]
+    except Exception:
+        return {}
+    if len(pts) < 50:
+        return {}
+    diffs = [b - a for a, b in zip(pts, pts[1:])]
+    step = statistics.median(diffs)
+    if step <= 0:
+        return {}
+    gaps = [d for d in diffs if d > step * GAP_RATIO_THRESHOLD]
+    return {"frame_gap_count": len(gaps),
+            "frame_gap_media_ms": round(sum(gaps) * 1000.0, 1),
+            "frame_gap_max_ms": round(max(gaps) * 1000.0, 1) if gaps else 0.0}
 
 
 def _playback_from_trace(exp_dir: Path, window_ms: float | None = None) -> dict:
@@ -360,7 +423,10 @@ def aggregate(rows: list[dict]) -> list[dict]:
                     "seg_session_setup_ms", "seg_connect_to_packet_ms", "seg_packet_to_frame_ms",
                     "window_fps", "server_discard_frames", "frames_flushed",
                     "startup_delay_ms", "stall_count", "stall_total_ms",
-                    "rebuffering_ratio", "buffer_min_ms"):
+                    "rebuffering_ratio", "buffer_min_ms",
+                    "decode_errors", "loss_pct_configured",
+                    "relay_rtp_recv", "relay_rtp_dropped", "relay_effective_loss_pct",
+                    "frame_gaps", "frame_gap_media_ms"):
             vals = [i[key] for i in items if i[key] is not None]
             if not vals:
                 rec[key + "_mean"] = None
@@ -392,6 +458,46 @@ def to_markdown(summary: list[dict]) -> str:
             f"{s['frames_decoded_mean']} | {s['delivery_ratio_mean']} | {s['steady_fps_mean']} | "
             f"{s['window_fps_mean']} | {s['server_discard_frames_mean']} | {s['frames_flushed_mean']} |"
         )
+
+    loss_rows = [s for s in summary if s.get("relay_rtp_recv_mean") is not None]
+    if loss_rows:
+        lines += ["", "## 丢包链路证据（中继侧实测，非配置值）", "",
+                  "| 档位 | n | RTP 到达包 | RTP 丢弃包 | 实测丢包率 % | 配置丢包率 % | 客户端解码错误 |",
+                  "|---|---|---|---|---|---|---|"]
+        for s in summary:
+            if s.get("relay_rtp_recv_mean") is None:
+                lines.append(f"| {s['profile']} | {s['n']} | —（无中继） | — | — | "
+                             f"{s['loss_pct_configured_mean']} | {s['decode_errors_mean']} |")
+                continue
+            lines.append(
+                f"| {s['profile']} | {s['n']} | {s['relay_rtp_recv_mean']:.0f} | "
+                f"{s['relay_rtp_dropped_mean']:.0f} | {s['relay_effective_loss_pct_mean']} | "
+                f"{s['loss_pct_configured_mean']} | {s['decode_errors_mean']} |"
+            )
+        lines += ["",
+                  "「实测丢包率」= 中继实际丢弃的 RTP 包 / 中继实际收到的 RTP 包，逐次写入 `proxy_stats.json`。",
+                  "「配置丢包率」只是命令行参数，**不能**作为丢包已生效的证据；两者接近才说明注入真的发生了。",
+                  "「—（无中继）」表示该档位直连 MediaMTX，没有中继侧计数，不代表丢包为 0。"]
+
+        lines += ["", "## 帧级断裂（客户端解码轨迹实测，PTS 口径）", "",
+                  "| 档位 | n | 断裂次数 | 缺失媒体时长 ms | 折合媒体时间占比 |",
+                  "|---|---|---|---|---|"]
+        for s in summary:
+            if s.get("frame_gaps_mean") is None:
+                lines.append(f"| {s['profile']} | {s['n']} | 未测（无轨迹） | 未测 | 未测 |")
+                continue
+            dur_ms = (s.get("duration_s_mean") or 20.0) * 1000.0
+            share = ""
+            if s.get("frame_gap_media_ms_mean") is not None:
+                share = f"{s['frame_gap_media_ms_mean'] / dur_ms * 100:.2f}%"
+            lines.append(
+                f"| {s['profile']} | {s['n']} | {s['frame_gaps_mean']:.1f} | "
+                f"{s['frame_gap_media_ms_mean']} | {share} |"
+            )
+        lines += ["",
+                  "断裂判定：相邻解码帧 PTS 差 > 1.6 × 中位帧间隔。它证明「客户端确实少了这段媒体时间」，",
+                  "与链路丢包率不是 1:1——丢一个参考帧会让其后若干帧一起解不出来，故放大倍数可 >1。",
+                  "该指标只反映解码层缺帧，不量化画质损伤（花屏/块效应需逐帧比对），不要当成画质结论。"]
 
     lines += ["", "## 首帧延迟三段拆解（ms）", "",
               "| 档位 | 会话建立 | 连接→首包 | 首包→可解码首帧 | 合计 |",

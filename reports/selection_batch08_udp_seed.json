@@ -1,0 +1,147 @@
+{
+  "batch": "batch08_udp_seed",
+  "contract": {
+    "producer": "MediaQualityLab",
+    "contract_version": "1.0",
+    "point_table": "D:\\proj\\7.实习项目\\1.项目\\1.MediaQualityLab\\data\\experiments\\codec_rd_v1\\codec_rd_points.csv",
+    "sha256": "4bf7338c36777d9441521a956300144eb426be95d79800da5de6d874a022fff4"
+  },
+  "codec": "libx264",
+  "constraints": {
+    "min_vmaf": null,
+    "min_delivery_ratio": 0.9,
+    "max_rebuffering_ratio": 0.05
+  },
+  "rows": [
+    {
+      "profile": "udp_direct_konvid3000",
+      "source_media": "src_konvid_1080p30_3000k.mp4",
+      "source_content": "real",
+      "source_measured_kbps": 3123.8,
+      "contract_status": "OUT_OF_CONTRACT",
+      "contract_codec": null,
+      "contract_target_kbps": 3000,
+      "contract_vmaf_mean": null,
+      "contract_vmaf_min_worst": null,
+      "delivery_ratio": 0.942,
+      "steady_fps": 30.79,
+      "window_fps": 30.701,
+      "first_decode_ms": 1650.653,
+      "server_discard_frames": 0.0,
+      "rebuffering_ratio_model_only": 0.0,
+      "stall_count_model_only": 0.0,
+      "n": 3,
+      "constraints": {
+        "min_vmaf": "not-required",
+        "min_delivery_ratio": "pass",
+        "max_rebuffering_ratio": "pass"
+      },
+      "verdict": "pass-network-only",
+      "quality_side": "not-covered"
+    },
+    {
+      "profile": "udp_loss0_konvid3000",
+      "source_media": "src_konvid_1080p30_3000k.mp4",
+      "source_content": "real",
+      "source_measured_kbps": 3123.8,
+      "contract_status": "OUT_OF_CONTRACT",
+      "contract_codec": null,
+      "contract_target_kbps": 3000,
+      "contract_vmaf_mean": null,
+      "contract_vmaf_min_worst": null,
+      "delivery_ratio": 0.942,
+      "steady_fps": 30.79,
+      "window_fps": 30.72,
+      "first_decode_ms": 1650.783,
+      "server_discard_frames": 0.0,
+      "rebuffering_ratio_model_only": 0.0,
+      "stall_count_model_only": 0.0,
+      "n": 3,
+      "constraints": {
+        "min_vmaf": "not-required",
+        "min_delivery_ratio": "pass",
+        "max_rebuffering_ratio": "pass"
+      },
+      "verdict": "pass-network-only",
+      "quality_side": "not-covered"
+    },
+    {
+      "profile": "udp_loss1_konvid3000",
+      "source_media": "src_konvid_1080p30_3000k.mp4",
+      "source_content": "real",
+      "source_measured_kbps": 3123.8,
+      "contract_status": "OUT_OF_CONTRACT",
+      "contract_codec": null,
+      "contract_target_kbps": 3000,
+      "contract_vmaf_mean": null,
+      "contract_vmaf_min_worst": null,
+      "delivery_ratio": 0.926,
+      "steady_fps": 31.007,
+      "window_fps": 30.943,
+      "first_decode_ms": 2080.073,
+      "server_discard_frames": 0.0,
+      "rebuffering_ratio_model_only": 0.0,
+      "stall_count_model_only": 0.0,
+      "n": 3,
+      "constraints": {
+        "min_vmaf": "not-required",
+        "min_delivery_ratio": "pass",
+        "max_rebuffering_ratio": "pass"
+      },
+      "verdict": "pass-network-only",
+      "quality_side": "not-covered"
+    },
+    {
+      "profile": "udp_loss3_konvid1500",
+      "source_media": "src_konvid_1080p30_1500k.mp4",
+      "source_content": "real",
+      "source_measured_kbps": 1554.3,
+      "contract_status": "MATCHED",
+      "contract_codec": "libx264",
+      "contract_target_kbps": 1500,
+      "contract_vmaf_mean": 96.199,
+      "contract_vmaf_min_worst": 84.354,
+      "delivery_ratio": 0.893,
+      "steady_fps": 29.82,
+      "window_fps": 29.41,
+      "first_decode_ms": 2036.293,
+      "server_discard_frames": 0.0,
+      "rebuffering_ratio_model_only": 0.0,
+      "stall_count_model_only": 0.0,
+      "n": 3,
+      "constraints": {
+        "min_vmaf": "not-required",
+        "min_delivery_ratio": "fail",
+        "max_rebuffering_ratio": "pass"
+      },
+      "verdict": "fail",
+      "quality_side": "covered"
+    },
+    {
+      "profile": "udp_loss3_konvid3000",
+      "source_media": "src_konvid_1080p30_3000k.mp4",
+      "source_content": "real",
+      "source_measured_kbps": 3123.8,
+      "contract_status": "OUT_OF_CONTRACT",
+      "contract_codec": null,
+      "contract_target_kbps": 3000,
+      "contract_vmaf_mean": null,
+      "contract_vmaf_min_worst": null,
+      "delivery_ratio": 0.895,
+      "steady_fps": 30.003,
+      "window_fps": 29.799,
+      "first_decode_ms": 2100.643,
+      "server_discard_frames": 0.0,
+      "rebuffering_ratio_model_only": 0.0,
+      "stall_count_model_only": 0.0,
+      "n": 3,
+      "constraints": {
+        "min_vmaf": "not-required",
+        "min_delivery_ratio": "fail",
+        "max_rebuffering_ratio": "pass"
+      },
+      "verdict": "fail",
+      "quality_side": "not-covered"
+    }
+  ]
+}

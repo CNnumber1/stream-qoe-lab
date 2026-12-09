@@ -44,8 +44,19 @@ def test_rebuffering_and_stall_are_model_only_never_measured():
         assert c["planned"].strip()
 
 
-def test_loss_bitrate_jitter_remain_unmeasured():
-    for frag in ("packet_loss", "avg_bitrate", "jitter"):
+def test_relay_loss_is_measured_but_e2e_loss_still_unmeasured():
+    """中继侧丢包率可实测，但不许因此把端到端丢包、码率、抖动一起标成已测。"""
+    injected = _by_fragment("packet_loss_pct（中继侧")
+    assert injected["status"] == "MEASURED"
+    assert injected["proxy_field"] == "relay_effective_loss_pct"
+
+    # 端到端丢包必须留在未测：注入点丢包 ≠ 客户端实际少收的包
+    e2e = _by_fragment("e2e_packet_loss")
+    assert e2e["status"] == "NOT_MEASURED"
+    assert e2e["proxy_equivalent"] is False
+    assert "端到端" in e2e["missing_reason"]
+
+    for frag in ("avg_bitrate", "jitter"):
         c = _by_fragment(frag)
         assert c["status"] == "NOT_MEASURED", f"{frag} 不应被标为已测"
         # 未测项必须有原因和计划，空着就等于「忘了」而不是「知道缺」
@@ -113,13 +124,23 @@ def test_batch_flag_required_when_not_in_coverage_mode(tmp_path, monkeypatch):
 @pytest.mark.skipif(not (analyze.EXP_ROOT / "batch03_v03").exists(),
                     reason="正式批次不在当前工作副本中")
 def test_measured_fields_actually_have_values_in_formal_batch():
+    # 覆盖矩阵是「能力」声明，但字段值只能来自真的跑过的批次：
+    # TCP 老批次没有 relay_* 字段，若拿它去核对丢包指标就会假报缺口，
+    # 所以对中继侧字段单独核对 UDP 批次。
     rows = analyze.load_batch("batch03_v03")
     assert rows
-    for c in analyze.metric_coverage(rows):
+    udp_rows = []
+    for batch in ("batch08_udp_seed", "batch07_udp_loss"):
+        if (analyze.EXP_ROOT / batch).exists():
+            udp_rows = analyze.load_batch(batch)
+            break
+    for c in analyze.metric_coverage(rows + udp_rows):
         if c["status"] != "MEASURED":
             continue
-        assert c["proxy_field"] in rows[0], f"{c['proxy_field']} 不在 load_batch 输出字段里"
-        assert c["non_null"] > 0, f"{c['proxy_field']} 标记已测但正式批次里全为空"
+        pool = udp_rows if c["proxy_field"] == "relay_effective_loss_pct" else rows
+        assert pool, f"{c['proxy_field']} 缺少可核对的批次"
+        assert c["proxy_field"] in pool[0], f"{c['proxy_field']} 不在 load_batch 输出字段里"
+        assert c["non_null"] > 0, f"{c['proxy_field']} 标记已测但批次里全为空"
 
 
 @pytest.mark.skipif(not (analyze.EXP_ROOT / "batch03_v03").exists(),
@@ -129,7 +150,9 @@ def test_batch_gap_section_only_reports_measured_but_empty_fields():
     md = analyze.to_coverage_markdown(rows)
     assert "本批次的数据缺口" in md
     gaps = md.split("## 本批次的数据缺口", 1)[1].split("## 与其他文档的关系")[0]
-    # 缺口段只允许出现「已测但本批为空」的字段；未测项（如 avg_bitrate、rebuffering_ratio）
-    # 必须留在上方未测表里，不许混进缺口段冒充「测过但这批没跑出来」。
-    for unmeasured in ("avg_bitrate", "rebuffering", "packet_loss", "jitter"):
+    # 缺口段只允许出现「已测但本批为空」的字段；未测项（如 avg_bitrate、rebuffering_ratio、
+    # 端到端丢包）必须留在上方未测表里，不许混进缺口段冒充「测过但这批没跑出来」。
+    # 注意 packet_loss 自 v0.6 起已测，在 TCP 老批次里为空属于真实缺口，必须出现在缺口段。
+    for unmeasured in ("avg_bitrate", "rebuffering", "e2e_packet_loss", "jitter"):
         assert unmeasured not in gaps
+    assert "relay_effective_loss_pct" in gaps

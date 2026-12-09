@@ -1,0 +1,97 @@
+{
+  "exp_id": "exp_20261210T012900_udp_direct_konvid3000_02",
+  "profile": "udp_direct_konvid3000",
+  "seq": 2,
+  "client_url": "rtsp://127.0.0.1:8554/live",
+  "server_ready_ms": 515.29,
+  "publisher_ready": {
+    "mode": "log_event",
+    "ready_ms": 10.35
+  },
+  "client_start_offset_ms": 2001.98,
+  "warmup_s": 2.0,
+  "client": {
+    "collector_version": "v0.4",
+    "event_definitions": {
+      "t0_client_launch": "采集函数进入时间（perf_counter 基准）",
+      "t1_first_packet": "首个 AVPacket 从容器 demux 出来的时间",
+      "t2_first_decoded_frame": "首个 AVPacket decode() 返回帧的时间",
+      "t3_last_decoded_frame": "窗口内最后一个 decode() 返回帧的时间",
+      "window_fps": "frames_decoded / (t3 - t2)，客户端解码侧窗口内实测帧率",
+      "note": "t2 是客户端解码首帧，不等于用户可见首帧；用户可见首帧需要显示侧证据，v0.3 仍未测量",
+      "frame_trace": "v0.4 起 frames.csv 逐帧记录 (arrival_ms, pts_s)，供 player_model 推算缓冲/卡顿；无法反推显示侧首帧"
+    },
+    "connect_ok": true,
+    "rtsp_transport": "udp",
+    "t0_to_connect_ms": 797.04,
+    "codec": "h264",
+    "resolution": "1920x1080",
+    "frame_trace": {
+      "path": "frames.csv",
+      "rows": 565,
+      "collector_version": "v0.4",
+      "columns": "frame_index,arrival_ms,pts_s",
+      "note": "arrival_ms 相对 t0；播放器缓冲/卡顿由 src/orchestrator/player_model.py 离线推算，属 MODEL_ONLY"
+    },
+    "packets": 589,
+    "empty_packets": 0,
+    "frames_decoded": 563,
+    "frames_flushed": 2,
+    "frames_total": 565,
+    "decode_errors": 0,
+    "first_frame_pts_s": 1.5666666666666667,
+    "t0_to_first_packet_ms": 825.79,
+    "t0_to_first_decoded_frame_ms": 1651.13,
+    "t1_to_t2_ms": 825.33,
+    "measurement_window_s": 18.3753,
+    "window_fps": 30.693,
+    "status": "ok"
+  },
+  "env": {
+    "os": "Windows-10-10.0.26300-SP0",
+    "python": "3.11.8",
+    "pyav": "18.1.1",
+    "ffmpeg": "ffmpeg version 2025-05-15-git-12b853530a-essentials_build-www.gyan.dev Copyright (c) 2000-2025 the FFmpeg developers",
+    "mediamtx": "v1.22.1",
+    "cpu_count": 16
+  },
+  "media": {
+    "path": "D:\\proj\\7.实习项目\\1.项目\\2.StreamQoELab\\media\\src_konvid_1080p30_3000k.mp4",
+    "filename": "src_konvid_1080p30_3000k.mp4",
+    "size_bytes": 3904693,
+    "sha256": "81bd84ee1c4a8a79f270ef60fb9d2c8d619f7279b5b4896092ede41e5311567a"
+  },
+  "config": {
+    "protocol": "RTSP",
+    "transport": "udp",
+    "transport_scope": "客户端拉流传输方式；推流侧始终 rtsp/tcp（推流侧不是被测对象）",
+    "loss_pct_configured": 0.0,
+    "loss_supported": true,
+    "relay_seed": null,
+    "client_url": "rtsp://127.0.0.1:8554/live",
+    "publish_url": "rtsp://127.0.0.1:8554/live",
+    "publish_mode": "ffmpeg -re -stream_loop -1 -c copy",
+    "source_media": "src_konvid_1080p30_3000k.mp4",
+    "client_duration_s": 20.0,
+    "mediamtx_config": "D:\\proj\\7.实习项目\\1.项目\\2.StreamQoELab\\config\\mediamtx.yml",
+    "network_profile": "udp_direct_konvid3000",
+    "network_applied": {
+      "delay_ms": 0,
+      "jitter_ms": 0,
+      "rate_kbps": 0,
+      "loss_pct": 0.0
+    },
+    "network_note": "UDP 直连 MediaMTX（不经中继），用于核验中继自身开销，不与丢包档混算",
+    "network_observed": {}
+  },
+  "server_side": {
+    "stream_online": true,
+    "rtp_remux_to_smaller_packets": true,
+    "reader_too_slow_events": 0,
+    "reader_too_slow_frames_total": 0,
+    "reader_too_slow_frames_seq": [],
+    "log_lines": 19,
+    "source": "MediaMTX v1.22.1 server log（独立于 PyAV 采集器的第三方观测）"
+  },
+  "finished_at": "2026-12-10T01:29:23"
+}

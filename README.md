@@ -1,25 +1,26 @@
-# Stream QoE Lab
+﻿# Stream QoE Lab
 
-> **当前结论版本：`docs/FINDINGS_v0.5.md`**（2026-12-09，采集器 `COLLECTOR_VERSION = v0.4`，跨项目打通）。
+> **当前结论版本：`docs/FINDINGS_v0.6.md`**（2026-12-10，采集器 `COLLECTOR_VERSION = v0.4`，RTSP over UDP 真实丢包打通）。
 > 测量可信度验证：`docs/VERIFICATION_v0.3.md`；可信度分级：`docs/MEASUREMENT_TRUST_MATRIX.md`；
 > 指标覆盖矩阵：`reports/metric_coverage.md`。
 >
 > 正式批次：`experiments/batch05_v04`（5 档 × 5 次 × 20s = 25 次，全部 ok，统一 `--warmup 2.0`）。
 > 跨项目批次：`experiments/batch06_cross`（2 网络上限 × 2 源码率 × 2 次 × 20s = 8 次，全部 ok）。
+> 丢包批次：`experiments/batch08_udp_seed`（5 档 × 3 次 × 20s = 15 次，全部 ok，每档独立随机种子）。
 >
-> **四套口径不可混用：**
+> **五套口径不可混用：**
 > - `docs/FINDINGS_v0.2.md`：v0.2 口径的历史结论（`batch02_20261208`）。其**首帧绝对值**与 v0.3 及以后不可比
 >   （受 GOP 相位支配），但档间规律一致。
 > - `docs/FINDINGS_v0.3.md`：v0.3 口径（`batch03_v03`）。修正 B 帧尾帧丢失、增加服务端独立观测、
 >   把预热窗口显式化，给出首帧延迟三段拆解。
-> - `docs/FINDINGS_v0.4.md`：当前版本。**未改动 v0.3 的任何字段口径**，在同一批次上新增逐帧轨迹
+> - `docs/FINDINGS_v0.4.md`：v0.4 口径。**未改动 v0.3 的任何字段口径**，在同一批次上新增逐帧轨迹
 >   `frames.csv` 与播放器缓冲模型（`MODEL_ONLY`），首次给出卡顿次数/重缓冲占比，
 >   并逐档列出与 v0.3 的一致性差异（首帧 ≤0.4%）。
-> - `docs/FINDINGS_v0.5.md`：当前版本。**不改任何 v0.4 的采集口径**，新增多源档位（档位可声明 `src`，
+> - `docs/FINDINGS_v0.5.md`：**不改任何 v0.4 的采集口径**，新增多源档位（档位可声明 `src`，
 >   未声明回落合成源）、两条真实内容素材、`select_rung.py` 选档查表，并与 P1 的编码契约
 >   （`ladder_contract.json`）打通，给出「源码率 vs 网络容量」的卡顿开关结论。
 >
-> `batch01_20261208` 的限速档位因限速器实现缺陷作废，两批对比见 `reports/batch01_vs_batch02.md`。
+> - `docs/FINDINGS_v0.6.md`：当前版本。**不改 v0.5 的任何采集口径**，新增 `src/control/rtsp_udp_relay.py`（RTSP 应用层代理 + RTP/UDP 中继），把丢包从 `planned` 变成可实测：0%/1%/3% + UDP 直连对照，中继侧实测丢包率与客户端 PTS 断裂均落盘；同时修掉丢包率口径猜测、no_relay 端口错连、三次重复共用同一种子三处缺陷。端到端丢包、burst 丢包、真实卡顿仍未做。`r`n>`r`n> `batch01_20261208` 的限速档位因限速器实现缺陷作废，两批对比见 `reports/batch01_vs_batch02.md`。
 
 
 受控网络环境下的一次点播播放质量（QoE）测量与归因实验平台。
@@ -32,16 +33,16 @@
 
 ---
 
-## 1. 当前状态（v0.5）
+## 1. 当前状态（v0.6）
 
 | 环节 | 状态 | 说明 |
 |---|---|---|
 | 固定测试媒资 | 完成 | ffmpeg 合成 1080p30 10s，关键帧间隔 1.0s，SHA256 记录在 `media/manifest.json` |
 | 真实内容素材（v0.5） | 完成 | 取自 P1 的 KoNViD-1k 序列，同内容重采样为 1080p30，libx264 CBR 1500k / 3000k 两档（实测 1554.3 / 3123.8 kbps），`has_b_frames=2` |
-| RTSP 服务端 | 完成 | MediaMTX v1.22.1，仅开 RTSP/TCP，配置在 `config/mediamtx.yml` |
+| RTSP 服务端 | 完成 | MediaMTX v1.22.1，`config/mediamtx.yml` 自 v0.6 起同时开 RTSP/TCP 与 RTSP/UDP（TCP 档位不受影响） |
 | 推流 | 完成 | ffmpeg `-re -stream_loop -1 -c copy`，推流侧始终直连服务端 |
 | 可控网络劣化 | 完成（延迟/抖动/带宽） | 用户态代理 `src/control/netem_proxy.py`，不改系统网络栈 |
-| 丢包劣化 | **未实现** | TCP 转发无法真实丢包，需 RTSP over UDP |
+| 丢包劣化（v0.6） | **完成（真实丢包）** | `src/control/rtsp_udp_relay.py`：RTSP 应用层代理 + RTP/UDP 中继，按概率丢弃 RTP 包并计数；0%/1%/3% 三档 + UDP 直连对照，见 `docs/FINDINGS_v0.6.md`、`reports/batch08_udp_loss.md` |
 | 客户端采集 | 完成（首帧类 + 帧率类） | PyAV 显式区分 t0/t1/t2/t3；v0.3 增加显式 flush 与窗口实测 fps；v0.4 追加逐帧轨迹 `frames.csv` |
 | 服务端独立观测 | 完成（v0.3） | 解析 MediaMTX `server.log`：推流上线、RTP 重封装、读端丢帧数 |
 | 采集器帧计数验证 | **完成（v0.3）** | 已知帧数合成源对照 ffprobe，偏差 0；见 `reports/decoder_verification.md` |
@@ -50,7 +51,7 @@
 | P1 编码契约消费（v0.5） | 完成 | 从 `ladder_contract.json` 取 VMAF 与实测码率；契约未覆盖的档位标 `OUT_OF_CONTRACT`，质量列留空 |
 | 实验编排与归档 | 完成 | 每次实验唯一 ID，配置/日志/指标/代理实测统计全落盘；就绪改为日志事件判定 |
 | 对照分析 | 完成 | `src/orchestrator/analyze.py`，输出 summary.csv / summary.md |
-| 自动化测试 | 完成（v0.5） | `tests/` 42 条：限速器实测吞吐、解码帧计数一致性、汇总口径不变量、标准指标覆盖矩阵、播放器模型边界与接线、跨项目选档口径；`pytest -q` 42 passed |
+| 自动化测试 | 完成（v0.6） | `tests/` 62 条：限速器实测吞吐、解码帧计数一致性、汇总口径不变量、标准指标覆盖矩阵、播放器模型边界与接线、跨项目选档口径、RTSP 应用层代理与 UDP 丢包计数/口径；`pytest -q` 62 passed |
 | 独立复核（网络时间线） | **未做** | 抓包受 Windows 回环 + Npcap 阻塞，见 `docs/VERIFICATION_v0.3.md` 第 5 节 |
 | 独立复核（首帧时间口径） | **未做** | 需独立播放器（mpv/GStreamer）交叉验证 |
 
@@ -81,7 +82,8 @@ StreamQoELab/
 ├─ src/
 │  ├─ orchestrator/run_experiment.py   # 单次实验编排：起服务、劣化、推流、采集、归档
 │  ├─ orchestrator/analyze.py          # 批次聚合分析
-│  └─ control/netem_proxy.py           # 用户态网络劣化代理
+│  ├─ control/netem_proxy.py           # 用户态网络劣化代理（TCP 字节流：延迟/抖动/限速）
+│  └─ control/rtsp_udp_relay.py        # RTSP 应用层代理 + RTP/UDP 中继（真实丢包，v0.6）
 ├─ experiments/<batch>/         # 按批次隔离，避免不同口径数据混在一起
 │  ├─ exp_<时间戳>_<档位>_<序号>/
 │  │  ├─ metrics.json           # 本次实验结果（含配置、指标、代理实测统计）
@@ -117,7 +119,10 @@ python src/orchestrator/run_experiment.py --profile normal --repeats 5 --seconds
 参数：
 - `--profile`：`normal` / `delay_200` / `jitter_100_50` / `rate_3500` / `rate_2000`；
   跨项目档位：`rate_2000_konvid1500` / `rate_2000_konvid3000` / `rate_3500_konvid1500` / `rate_3500_konvid3000`
-  （网络上限 × 源码率，源码率由档位的 `src` 决定，未声明则回落到合成源）
+  （网络上限 × 源码率，源码率由档位的 `src` 决定，未声明则回落到合成源）；
+  丢包档位（v0.6，走 RTSP over UDP + 中继）：`udp_direct_konvid3000` / `udp_loss0_konvid3000` /
+  `udp_loss1_konvid3000` / `udp_loss3_konvid3000` / `udp_loss3_konvid1500`。
+  **一次只跑一个档位**，多档位对照时逐个调用并共用同一 `--batch` 与 `--warmup`
 - `--repeats`：重复次数，对照实验建议 ≥5
 - `--seconds`：客户端采集窗口，对照实验中必须所有档位一致
 - `--batch`：批次名，数据落在 `experiments/<batch>/`，不同口径的数据不许混放
@@ -144,7 +149,7 @@ python tools/verify_decoder.py
 
 ```powershell
 python -m pip install -r requirements-dev.txt
-python -m pytest -q          # 42 passed
+python -m pytest -q          # 62 passed
 ```
 
 若在受限环境下报 `PermissionError: ...\pytest-current`（pytest 收尾清理系统 Temp 被拒），
@@ -190,6 +195,20 @@ python -m pytest -q          # 42 passed
 
 两条真实内容源同内容、同 1920x1080、同 30fps、同 10s、同 GOP 30，只有编码码率不同。
 
+丢包档（v0.6）走 RTSP over UDP + `rtsp_udp_relay`，只改丢包率，源媒体按需指定：
+
+| 档位 | 传输 | 配置丢包 | 源媒体 | 设计意图 |
+|---|---|---|---|---|
+| udp_direct_konvid3000 | UDP，不经中继 | 0% | `src_konvid_1080p30_3000k.mp4` | UDP 直连基线（隔离「中继本身」的影响） |
+| udp_loss0_konvid3000 | UDP，经中继 | 0% | 同上 | 中继零丢包对照 |
+| udp_loss1_konvid3000 | UDP，经中继 | 1% | 同上 | 轻度丢包 |
+| udp_loss3_konvid3000 | UDP，经中继 | 3% | 同上 | 中度丢包 |
+| udp_loss3_konvid1500 | UDP，经中继 | 3% | `src_konvid_1080p30_1500k.mp4` | 同丢包率下换低码率源 |
+
+丢包率单位**恒为百分数**（`--loss-pct 1` 就是 1%），不做「小于 1 当小数」的猜测；
+中继会把实际收到/丢弃的 RTP 包数与实测丢包率写进 `proxy_stats.json`，
+报告只能引用实测值，配置值不能当证据。结论见 `docs/FINDINGS_v0.6.md`、`reports/batch08_udp_loss.md`。
+
 ---
 
 ## 6. 指标口径（重要）
@@ -225,8 +244,9 @@ python -m pytest -q          # 42 passed
 python src/orchestrator/analyze.py --coverage --batch batch03_v03
 ```
 
-当前矩阵（`--batch batch05_v04`）：**已测 6 项、仅模型推算 2 项、未测 4 项**（共 12 项）。
-跨项目批次 `batch06_cross` 的覆盖结论相同（它没有新增任何指标，只换了源媒体）。三条关键结论先记住：
+当前矩阵（`--batch batch08_udp_seed`）：**已测 7 项、仅模型推算 2 项、未测 4 项**（共 13 项）。
+跨项目批次 `batch06_cross` 与 TCP 批次（`batch03_v03` 等）都不会让覆盖结论倒退：
+它们没有 UDP 丢包数据，矩阵会在「本批次的数据缺口」里点名 `relay_effective_loss_pct` 为空。四条关键结论先记住：
 
 1. **TTFF 未测**。`first_decode_ms` 的终点是 `decode()` 返回帧，早于播放器渲染，
    只能在报告里写「首帧解码延迟」；写成 TTFF 就是偷换概念，要等 B4 独立播放器交叉验证。
@@ -234,8 +254,11 @@ python src/orchestrator/analyze.py --coverage --batch batch03_v03
    「恒定 1x 播放 + 起播缓冲 1000ms」假设下推算，状态为 `MODEL_ONLY`：写进报告必须带「模型」二字，
    不得写成播放器实测。模型未包含解码前缓冲、渲染队列、vsync、A/V 同步与 ABR 切换，
    真实播放器只会更差。
-3. **`packet_loss_pct` / `avg_bitrate_kbps` / `jitter_actual_ms` 未测**。TCP 转发下丢包被重传掩盖，
-   代理侧字节计数也不等于客户端实际收到字节。缺测理由写在矩阵里，不填 0、不估算。
+3. **中继侧丢包已测，端到端丢包仍未测**。v0.6 起 `packet_loss_pct` 标为已测，
+   字段是中继的 `relay_effective_loss_pct`（注入点实测丢弃/收到），只丢 RTP、均匀独立、无 burst；
+   客户端侧不统计 RTP 序号，所以「客户端端到端丢包率」单列为 `e2e_packet_loss_pct` 仍未测。
+   `avg_bitrate_kbps` / `jitter_actual_ms` 同样未测：代理侧字节计数不等于客户端实际收到字节，
+   到达间隔抖动只有解码帧轨迹可代理，不等同于包级抖动。缺测理由写在矩阵里，不填 0、不估算。
 
 `--coverage` 是只读派生动作，不会改写任何批次的 `summary.csv` / `samples.csv`；
 若某字段标为已测、但批次数据全为空，矩阵会在「本批次的数据缺口」里点名，
@@ -257,7 +280,8 @@ python src/orchestrator/analyze.py --coverage --batch batch03_v03
 
 ## 7. 已知限制
 
-1. **丢包未实现**：TCP 转发无法真实丢包。丢包实验需要 RTSP over UDP。
+1. **端到端丢包与 burst 丢包未实现**：v0.6 的中继只能在中继统计注入点丢包（均匀独立、只丢 RTP），
+   客户端侧不收 RTP 序号，burst 丢包/reorder/丢包叠加抖动都没有做。见 `docs/FINDINGS_v0.6.md` 第 4 节。
 2. **卡顿/重缓冲只有模型值，无实测**：`stall_count` / `rebuffering_ratio` 来自 `player_model.py`
    的缓冲水位模拟（`MODEL_ONLY`），不是播放器实测；要到实测至少需要独立播放器（libVLC/GStreamer）
    交叉验证。模型的已知偏乐观之处：丢帧导致的 PTS 跳跃会被当成"数据够"（见 `docs/FINDINGS_v0.4.md` 第 5 节）。

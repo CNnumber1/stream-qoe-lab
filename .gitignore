@@ -19,6 +19,18 @@ tools/*.exe
 media/*.mp4
 experiments/_verify/
 
+# ---- 实验批次：作废 / 自测 ----
+# batch07_udp_loss 的三次重复共用同一丢包随机种子，n=3 实际只有 1 个独立样本，
+# 方差恒为 0，作为对照证据无效；结论一律以 batch08_udp_seed 为准（种子 = 基值 + 序号）。
+experiments/batch07_udp_loss/
+experiments/smoke_udp*/
+
+# ---- 本地临时 ----
+.pytest_tmp*/
+pytest_out.txt
+cov.txt
+.rerun_v06.log
+
 # ---- 抓包 ----
 # Windows 回环抓包在 Npcap 下被阻塞，reports/pcap/ 只有 200 字节的失败证据，
 # 结论记录在 docs/VERIFICATION_v0.3.md，pcap 本体不入库。

@@ -1,0 +1,80 @@
+{
+  "protocol": "RTSP",
+  "transport": "udp",
+  "transport_scope": "客户端拉流传输方式；推流侧始终 rtsp/tcp（推流侧不是被测对象）",
+  "loss_pct_configured": 0.0,
+  "loss_supported": true,
+  "relay_seed": 20261211,
+  "client_url": "rtsp://127.0.0.1:8555/live",
+  "publish_url": "rtsp://127.0.0.1:8554/live",
+  "publish_mode": "ffmpeg -re -stream_loop -1 -c copy",
+  "source_media": "src_konvid_1080p30_3000k.mp4",
+  "client_duration_s": 20.0,
+  "mediamtx_config": "D:\\proj\\7.实习项目\\1.项目\\2.StreamQoELab\\config\\mediamtx.yml",
+  "network_profile": "udp_loss0_konvid3000",
+  "network_applied": {
+    "delay_ms": 0,
+    "jitter_ms": 0,
+    "rate_kbps": 0,
+    "loss_pct": 0.0
+  },
+  "network_note": "UDP 传输经中继但不丢包（loss 档的基线：中继开销与 UDP 传输的影响都在里面）",
+  "network_observed": {
+    "relay_version": "v0.1",
+    "listen_port": 8555,
+    "upstream": "127.0.0.1:8554",
+    "applied": {
+      "loss_pct": 0.0,
+      "loss_scope": "RTP data packets only (RTCP forwarded unconditionally)",
+      "loss_model": "uniform independent per RTP packet (no burst, no reorder)",
+      "seed": 20261211,
+      "loss_supported": true
+    },
+    "connections": 3,
+    "sessions": [
+      {
+        "index": 1,
+        "client_rtp_port": 22286,
+        "client_rtcp_port": 22287,
+        "server_rtp_port": 8000,
+        "server_rtcp_port": 8001,
+        "relay_rtp_port": 59676,
+        "relay_rtcp_port": 59677,
+        "relay_server_rtp_port": 59678,
+        "relay_server_rtcp_port": 59679,
+        "rtp_recv_packets": 5875,
+        "rtp_recv_bytes": 8066460,
+        "rtp_dropped_packets": 0,
+        "rtp_dropped_bytes": 0,
+        "rtp_forwarded_packets": 5875,
+        "rtp_forwarded_bytes": 8066460,
+        "rtcp_s2c_packets": 2,
+        "rtcp_s2c_bytes": 56,
+        "rtcp_c2s_packets": 29,
+        "rtcp_c2s_bytes": 1464,
+        "client_rtp_packets_unexpected": 1,
+        "drop_by_second": {},
+        "first_rtp_ms": 2734.0,
+        "last_rtp_ms": 22703.0,
+        "ingress_expected_by_seq": 5875,
+        "ingress_received_by_seq": 5875,
+        "ingress_lost_by_seq": 0,
+        "ingress_loss_pct_by_seq": 0.0,
+        "ingress_out_of_order_or_dup": 0
+      }
+    ],
+    "totals": {
+      "rtp_recv_packets": 5875,
+      "rtp_recv_bytes": 8066460,
+      "rtp_dropped_packets": 0,
+      "rtp_dropped_bytes": 0,
+      "rtp_forwarded_packets": 5875,
+      "rtp_forwarded_bytes": 8066460,
+      "rtcp_s2c_packets": 2,
+      "rtcp_c2s_packets": 29,
+      "effective_loss_pct": 0.0
+    },
+    "errors": [],
+    "note": "中继侧计数证明实验条件生效；客户端表现以 frames.csv / decode_errors / window_fps 为准，两者不互相替代"
+  }
+}

@@ -30,6 +30,199 @@ BASE = Path(__file__).resolve().parents[2]
 EXP_ROOT = BASE / "experiments"
 PROFILE_ORDER = ["normal", "delay_200", "jitter_100_50", "rate_3500", "rate_2000"]
 
+# ---------------------------------------------------------------- 标准指标覆盖矩阵
+#
+# 为什么需要这张表：JD 和评审用的词（TTFF / rebuffering_ratio / packet loss / 实际码率）
+# 与本仓库实际测到的东西并不是一一对应。最危险的一个是 TTFF——
+# 本仓库的 first_decode_ms 只到"解码器吐出一帧"，不是"显示侧真的呈现出第一帧"。
+# 一旦把它写成 TTFF，报告就从"边界清楚"滑向"看起来完整"，这是不能接受的。
+#
+# 所以这里显式记录：哪些指标真的测了、哪些没测、没测的原因是什么、
+# 哪个本地字段可以当近似、以及这个近似为什么**不等同**。
+# 本表只描述能力，不产生任何数值；数值仍在 summary.csv / metrics.json 里。
+
+STANDARD_METRICS = [
+    {
+        "standard": "TTFF（首帧显示）",
+        "unit": "ms",
+        "status": "NOT_MEASURED",
+        "proxy_field": "first_decode_ms",
+        "proxy_equivalent": False,
+        "missing_reason": "first_decode_ms 的终点是 decode() 返回帧，早于播放器渲染/合成器提交；"
+                          "缺少显示侧证据（PTS 上屏、vsync 提交、合成器帧计数）",
+        "planned": "B4 播放器缓冲模型 + 独立播放器（mpv/GStreamer）交叉验证后才可称为 TTFF",
+    },
+    {
+        "standard": "首帧解码延迟",
+        "unit": "ms",
+        "status": "MEASURED",
+        "proxy_field": "first_decode_ms",
+        "proxy_equivalent": True,
+        "missing_reason": "",
+        "planned": "",
+    },
+    {
+        "standard": "会话建立时延（RTSP 握手）",
+        "unit": "ms",
+        "status": "MEASURED",
+        "proxy_field": "seg_session_setup_ms",
+        "proxy_equivalent": True,
+        "missing_reason": "",
+        "planned": "",
+    },
+    {
+        "standard": "首包时延",
+        "unit": "ms",
+        "status": "MEASURED",
+        "proxy_field": "first_packet_ms",
+        "proxy_equivalent": True,
+        "missing_reason": "",
+        "planned": "含等待下一个 IDR，不是纯 RTT；拆解见 summary.md 三段表",
+    },
+    {
+        "standard": "稳态帧率（窗口实测）",
+        "unit": "fps",
+        "status": "MEASURED",
+        "proxy_field": "window_fps",
+        "proxy_equivalent": True,
+        "missing_reason": "",
+        "planned": "",
+    },
+    {
+        "standard": "交付率",
+        "unit": "ratio",
+        "status": "MEASURED",
+        "proxy_field": "delivery_ratio",
+        "proxy_equivalent": True,
+        "missing_reason": "",
+        "planned": "会被长首帧稀释，必须与 window_fps 一起读",
+    },
+    {
+        "standard": "服务端丢帧数",
+        "unit": "frames",
+        "status": "MEASURED",
+        "proxy_field": "server_discard_frames",
+        "proxy_equivalent": True,
+        "missing_reason": "",
+        "planned": "第三方观测（MediaMTX server.log），只证明服务端丢了帧，不证明用户看到卡顿",
+    },
+    {
+        "standard": "rebuffering_ratio（重缓冲时长占比）",
+        "unit": "ratio",
+        "status": "NOT_MEASURED",
+        "proxy_field": None,
+        "proxy_equivalent": False,
+        "missing_reason": "需要播放器侧缓冲水位/卡顿时长，当前采集的是解码器帧数，没有缓冲状态",
+        "planned": "B4：player_model.py 记录缓冲水位与 stall 区间",
+    },
+    {
+        "standard": "stall_count（卡顿次数）",
+        "unit": "次",
+        "status": "NOT_MEASURED",
+        "proxy_field": None,
+        "proxy_equivalent": False,
+        "missing_reason": "同 rebuffering_ratio：无缓冲状态即无卡顿事件定义，不能事后由帧数反推",
+        "planned": "B4",
+    },
+    {
+        "standard": "avg_bitrate_kbps（客户端实际接收码率）",
+        "unit": "kbps",
+        "status": "NOT_MEASURED",
+        "proxy_field": None,
+        "proxy_equivalent": False,
+        "missing_reason": "只有经过代理的档位有 bytes_s2c 计数，normal 档直连无字节统计；"
+                          "且代理侧计数不等于客户端实际收到字节（受 TCP 重传/缓冲影响）",
+        "planned": "在采集器侧统计 demux 出的 packet.size 累计，按窗口求平均",
+    },
+    {
+        "standard": "packet_loss_pct（链路丢包率）",
+        "unit": "%",
+        "status": "NOT_MEASURED",
+        "proxy_field": None,
+        "proxy_equivalent": False,
+        "missing_reason": "RTSP over TCP 下丢包被重传掩盖，代理也无法真实丢包（loss_supported=false）",
+        "planned": "B5：RTSP over UDP + netem 等效丢包注入，1%/3% 两档 + normal 对照",
+    },
+    {
+        "standard": "jitter_actual_ms（到达间隔抖动）",
+        "unit": "ms",
+        "status": "NOT_MEASURED",
+        "proxy_field": None,
+        "proxy_equivalent": False,
+        "missing_reason": "只记录了施加的抖动配置值，未统计包到达间隔分布（需要 per-packet 时间戳序列）",
+        "planned": "采集器增加 packet 到达时间序列后统计 P95-P50 / 标准差",
+    },
+]
+
+
+def metric_coverage(rows: list[dict] | None = None) -> list[dict]:
+    """返回标准指标覆盖矩阵，并（可选）对给定批次统计该字段实际有多少非空值。
+
+    统计非空值的目的：文档写了"已测"不等于这批数据里真有值。
+    两者不一致时，应当以数据为准回头修代码，而不是相信文档。
+    """
+    out = []
+    for item in STANDARD_METRICS:
+        rec = dict(item)
+        field = item.get("proxy_field")
+        if rows and field:
+            vals = [r.get(field) for r in rows]
+            rec["non_null"] = sum(1 for v in vals if v is not None)
+            rec["total"] = len(vals)
+            rec["observed_in_batch"] = rec["non_null"] > 0
+        else:
+            rec["non_null"] = None
+            rec["total"] = len(rows) if rows else None
+            rec["observed_in_batch"] = None
+        out.append(rec)
+    return out
+
+
+def to_coverage_markdown(rows: list[dict] | None = None) -> str:
+    cov = metric_coverage(rows)
+    measured = [c for c in cov if c["status"] == "MEASURED"]
+    missing = [c for c in cov if c["status"] != "MEASURED"]
+
+    lines = ["# 标准指标覆盖矩阵", ""]
+    lines.append(f"已测 **{len(measured)}** 项，未测 **{len(missing)}** 项"
+                 f"（共 {len(cov)} 项）。本表由 `src/orchestrator/analyze.py` 生成，"
+                 f"通过 `python src/orchestrator/analyze.py --coverage [--batch <批次>]` 刷新。")
+    lines += ["", "> 空白处不填 0，也不填估算值。未测就是未测，原因写在表里——"
+                  "把缺测指标估一个数填上去，比缺测本身危害更大。", ""]
+
+    lines += ["## 已测量（有本仓库字段直接支撑）", "",
+              "| 标准指标 | 单位 | 本仓库字段 | 批次内非空 | 口径限制 |",
+              "|---|---|---|---|---|"]
+    for c in measured:
+        non_null = "—" if c["non_null"] is None else f"{c['non_null']}/{c['total']}"
+        lines.append(f"| {c['standard']} | {c['unit']} | `{c['proxy_field']}` | {non_null} | "
+                     f"{c['planned'] or '—'} |")
+
+    lines += ["", "## 未测量（无字段、或仅有不等同的近似）", "",
+              "| 标准指标 | 近似字段 | 近似是否等同 | 缺测原因 | 计划 |",
+              "|---|---|---|---|---|"]
+    for c in missing:
+        proxy = f"`{c['proxy_field']}`" if c["proxy_field"] else "无"
+        equiv = "等同" if c["proxy_equivalent"] else "**不等同**"
+        lines.append(f"| {c['standard']} | {proxy} | {equiv} | {c['missing_reason']} | {c['planned']} |")
+
+    if rows:
+        gaps = [c for c in cov if c["status"] == "MEASURED" and c["observed_in_batch"] is False]
+        lines += ["", "## 本批次的数据缺口", ""]
+        if gaps:
+            for c in gaps:
+                lines.append(f"- `{c['proxy_field']}`：文档标记已测，但本批次全部为空——"
+                             f"需要先确认是采集器没写这个字段，还是这批数据跑的是旧口径。")
+        else:
+            lines.append("- 无：所有标记为已测的字段在本批次中都有非空值。")
+
+    lines += ["", "## 与其他文档的关系", "",
+              "- 可信度分级（哪一级证据能支撑什么结论）：`docs/MEASUREMENT_TRUST_MATRIX.md`",
+              "- 帧计数可信度：`reports/decoder_verification.md`",
+              "- 首帧口径与不可比边界：`docs/VERIFICATION_v0.3.md`"]
+    return "\n".join(lines)
+
+
 
 def load_batch(batch: str) -> list[dict]:
     batch_dir = EXP_ROOT / batch
@@ -152,10 +345,27 @@ def to_markdown(summary: list[dict]) -> str:
 def main() -> int:
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("--batch", required=True)
+    ap.add_argument("--batch", help="要汇总的批次目录名，如 batch03_v03")
+    ap.add_argument("--coverage", action="store_true",
+                    help="只输出标准指标覆盖矩阵到 reports/metric_coverage.md，不改写批次汇总文件")
     args = ap.parse_args()
 
+    if args.coverage:
+        rows = load_batch(args.batch) if args.batch else None
+        md = to_coverage_markdown(rows)
+        out = BASE / "reports" / "metric_coverage.md"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(md + "\n", encoding="utf-8")
+        print(md)
+        print(f"\n已写入 {out}")
+        return 0
+
+    if not args.batch:
+        print("需要 --batch <批次名>，或用 --coverage 只刷新覆盖矩阵")
+        return 2
+
     rows = load_batch(args.batch)
+
     if not rows:
         print(f"批次 {args.batch} 没有可用数据")
         return 1

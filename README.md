@@ -39,7 +39,7 @@
 | 卡顿/重缓冲测量 | **未实现** | 需要播放器缓冲状态而非解码器帧数 |
 | 实验编排与归档 | 完成 | 每次实验唯一 ID，配置/日志/指标/代理实测统计全落盘；就绪改为日志事件判定 |
 | 对照分析 | 完成 | `src/orchestrator/analyze.py`，输出 summary.csv / summary.md |
-| 自动化测试 | 完成（v0.3） | `tests/` 12 条：限速器实测吞吐、解码帧计数一致性、汇总口径不变量；`pytest -q` 12 passed |
+| 自动化测试 | 完成（v0.3） | `tests/` 21 条：限速器实测吞吐、解码帧计数一致性、汇总口径不变量、标准指标覆盖矩阵；`pytest -q` 21 passed |
 | 独立复核（网络时间线） | **未做** | 抓包受 Windows 回环 + Npcap 阻塞，见 `docs/VERIFICATION_v0.3.md` 第 5 节 |
 | 独立复核（首帧时间口径） | **未做** | 需独立播放器（mpv/GStreamer）交叉验证 |
 
@@ -84,8 +84,8 @@ StreamQoELab/
 │  ├─ verify_decoder.py         # 已知帧数合成源对照 ffprobe，校验采集器帧计数
 │  ├─ capture_once.py           # 抓包（依赖 Npcap，当前环境阻塞）
 │  └─ mediamtx/                 # MediaMTX v1.22.1
-├─ reports/                     # 对外报告（decoder_verification.md/json）与 archive/（根目录旧临时输出归档）
-├─ tests/                       # pytest：限速器实测吞吐 / 解码帧计数一致性 / 汇总口径不变量
+├─ reports/                     # 对外报告（decoder_verification.md/json、metric_coverage.md）与 archive/（根目录旧临时输出归档）
+├─ tests/                       # pytest：限速器实测吞吐 / 解码帧计数一致性 / 汇总口径不变量 / 指标覆盖矩阵
 ├─ pytest.ini                   # 测试配置（testpaths = tests）
 ├─ requirements.txt             # 运行时依赖（av）
 ├─ requirements-dev.txt         # 开发依赖（pytest）
@@ -131,16 +131,20 @@ python tools/verify_decoder.py
 
 ```powershell
 python -m pip install -r requirements-dev.txt
-python -m pytest -q          # 12 passed
+python -m pytest -q          # 21 passed
 ```
 
-三条测试分别钉住三件事，都是"改坏了会静默变错"的地方：
+若在受限环境下报 `PermissionError: ...\pytest-current`（pytest 收尾清理系统 Temp 被拒），
+加 `--basetemp <可写目录>` 把临时目录指到别处即可，这不是测试失败。
+
+四组测试钉住的都是"改坏了会静默变错"的地方：
 
 | 测试 | 钉住什么 | 为什么值得测 |
 |---|---|---|
 | `tests/test_rate_limiter.py` | 令牌桶容量 = 100ms 目标流量、部分转发、**实测吞吐**误差 ≤35% | rate 档的全部结论都依赖"真的限到了 X kbps"；只回读配置不算证据 |
 | `tests/test_frame_count.py` | v0.3 flush 后帧数 == 全量解码帧数；v0.2 少算量恰等于 flush 帧数 | 帧计数系统性低估会让 25 次实验"一致地错" |
 | `tests/test_analyze_summary.py` | delivery_ratio / steady_fps / 三段拆解公式、旧批次回退标记、失败样本剔除、报告无判定词 | 汇总口径漂移后数字仍"看起来对"，但解释力消失 |
+| `tests/test_metric_coverage.py` | TTFF 必须标未测且近似标"不等同"、未测项原因不可为空、已测字段在正式批次必须有值、`--coverage` 只读不改批次文件 | 把 `first_decode_ms` 写成 TTFF、给缺测项估个 0，是最容易让报告"看起来完整"的两步 |
 
 素材 `media/src_1080p30_10s.mp4` 不入库，缺失时 `test_frame_count.py` 会 skip 而不是假装通过。
 
@@ -186,6 +190,28 @@ python -m pytest -q          # 12 passed
 新口径必须换新批次名并重跑基线，禁止与旧批次合并统计。旧批次在样本表中 `collector_version`
 标为 `v0.2(legacy)` 并回退使用 `frames_decoded`。
 
+### 6.1 标准指标覆盖矩阵（对外的诚实边界）
+
+评审和 JD 用的词（TTFF / rebuffering_ratio / packet loss / 实际码率）与本仓库字段**不是一一对应**。
+`reports/metric_coverage.md` 由代码生成，逐项写明「测了 / 没测 / 缺测原因 / 近似字段 / 计划」：
+
+```powershell
+python src/orchestrator/analyze.py --coverage --batch batch03_v03
+```
+
+当前矩阵：**已测 6 项、未测 6 项**。三条关键结论先记住：
+
+1. **TTFF 未测**。`first_decode_ms` 的终点是 `decode()` 返回帧，早于播放器渲染，
+   只能在报告里写「首帧解码延迟」；写成 TTFF 就是偷换概念，要等 B4 独立播放器交叉验证。
+2. **`rebuffering_ratio` / `stall_count` 未测**。没有播放器缓冲水位，就没有卡顿事件定义，
+   不能事后由帧数反推。
+3. **`packet_loss_pct` / `avg_bitrate_kbps` / `jitter_actual_ms` 未测**。TCP 转发下丢包被重传掩盖，
+   代理侧字节计数也不等于客户端实际收到字节。缺测理由写在矩阵里，不填 0、不估算。
+
+`--coverage` 是只读派生动作，不会改写任何批次的 `summary.csv` / `samples.csv`；
+若某字段标为已测、但批次数据全为空，矩阵会在「本批次的数据缺口」里点名，
+用来抓「文档写了已测、数据里其实没有」的漂移。
+
 ---
 
 ## 7. 已知限制
@@ -216,6 +242,7 @@ python -m pytest -q          # 12 passed
    延迟类劣化推高首帧延迟、稳态帧率接近满帧；带宽类劣化压低稳态帧率、首帧延迟接近基线；
    且 rate_2000 档的 `server_discard_frames` 显著大于 0，normal 档为 0。
 5. 首帧**绝对数值**不要求与历史批次一致（受 GOP 相位支配），只要求同批次内档间关系一致。
-6. 跑 `python -m pytest -q`，12 条通过（素材缺失时帧计数那 2 条为 skip，不算通过）。
+6. 跑 `python -m pytest -q`，21 条通过（素材缺失时帧计数那 2 条为 skip，不算通过）；
+   并用 `--coverage` 刷新标准指标覆盖矩阵，确认「未测」项没有被悄悄改成估算值。
 
 若档间规律不一致，请先核对第 5 节档位定义与第 6 节口径是否一致，再核对媒资 SHA256 与 `--warmup`。

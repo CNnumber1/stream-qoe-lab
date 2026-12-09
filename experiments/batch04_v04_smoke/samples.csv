@@ -1,0 +1,2 @@
+﻿exp_id,profile,seq,first_packet_ms,first_decode_ms,seg_session_setup_ms,seg_connect_to_packet_ms,seg_packet_to_frame_ms,frames_decoded,nominal_frames,delivery_ratio,steady_fps,source_bytes,duration_s,collector_version,frames_flushed,window_fps,server_discard_frames,client_start_offset_ms,playback_status,startup_delay_ms,stall_count,stall_total_ms,rebuffering_ratio,buffer_min_ms,frame_trace_rows
+exp_20261209T213006_normal_01,normal,1,834.38,1668.93,826.5,7.88,834.55,203,240.0,0.8458,32.06,,8.0,v0.4,2,31.806,0,2000.47,MODEL_ONLY,976.31,0,0.0,0.0,1012.84,203

@@ -18,17 +18,34 @@ Stream QoE Lab - 批次分析 v0.1
 
 不做的事：不把上述任一项叫 MOS，不宣称代表用户主观感受。首帧指标只在客户端解码层测量，
 用户可见首帧需要显示侧证据，本项目尚未采集。
+
+v0.4 新增（播放器缓冲模型）：
+  采集器 v0.4 起逐帧落盘 frames.csv（arrival_ms, pts_s）。本脚本用 player_model.py
+  在"恒定播放速率"假设下推算起播延迟、卡顿次数与重缓冲占比，状态标为 MODEL_ONLY
+  ——是模型值，不是播放器实测，禁止写成"实测卡顿"。
 """
 
 import csv
 import datetime as dt
 import json
 import statistics
+import sys
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parents[2]
 EXP_ROOT = BASE / "experiments"
 PROFILE_ORDER = ["normal", "delay_200", "jitter_100_50", "rate_3500", "rate_2000"]
+
+# 起播缓冲阈值：模型假设值，不是任何真实播放器的实际配置。
+# 取 1.0s 的理由：低于它会让"起播慢"看起来像"播放中卡顿"，掩盖两类不同问题；
+# 高于它会吃掉缺测原因本身的可解释性。该值随结论一起写进报告，不允许事后偷改。
+STARTUP_BUFFER_MS = 1000.0
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+try:  # 模型文件缺失时不能让整批分析失败，只是缓冲类指标退化为 NOT_MEASURED
+    import player_model as pm
+except ImportError:  # pragma: no cover
+    pm = None
 
 # ---------------------------------------------------------------- 标准指标覆盖矩阵
 #
@@ -50,7 +67,8 @@ STANDARD_METRICS = [
         "proxy_equivalent": False,
         "missing_reason": "first_decode_ms 的终点是 decode() 返回帧，早于播放器渲染/合成器提交；"
                           "缺少显示侧证据（PTS 上屏、vsync 提交、合成器帧计数）",
-        "planned": "B4 播放器缓冲模型 + 独立播放器（mpv/GStreamer）交叉验证后才可称为 TTFF",
+        "planned": "v0.4 起 player_model 给出 startup_delay_ms（起播延迟模型值），可作为 TTFF 上界的"
+                   "模型估计；但要称 TTFF 仍需显示侧证据（合成器/vsync），故本行维持未测",
     },
     {
         "standard": "首帧解码延迟",
@@ -109,20 +127,21 @@ STANDARD_METRICS = [
     {
         "standard": "rebuffering_ratio（重缓冲时长占比）",
         "unit": "ratio",
-        "status": "NOT_MEASURED",
-        "proxy_field": None,
+        "status": "MODEL_ONLY",
+        "proxy_field": "rebuffering_ratio",
         "proxy_equivalent": False,
-        "missing_reason": "需要播放器侧缓冲水位/卡顿时长，当前采集的是解码器帧数，没有缓冲状态",
-        "planned": "B4：player_model.py 记录缓冲水位与 stall 区间",
+        "missing_reason": "值为 player_model.py 在恒定播放速率假设下的模拟结果，不是播放器实测；"
+                          "未包含解码前缓冲、渲染队列、vsync 提交、A/V 同步与自适应码率切换",
+        "planned": "待独立播放器（mpv/GStreamer）实测交叉验证后转为 MEASURED",
     },
     {
         "standard": "stall_count（卡顿次数）",
         "unit": "次",
-        "status": "NOT_MEASURED",
-        "proxy_field": None,
+        "status": "MODEL_ONLY",
+        "proxy_field": "stall_count",
         "proxy_equivalent": False,
-        "missing_reason": "同 rebuffering_ratio：无缓冲状态即无卡顿事件定义，不能事后由帧数反推",
-        "planned": "B4",
+        "missing_reason": "同 rebuffering_ratio：卡顿事件来自模型对缓冲水位触底次数的统计，非播放器实测",
+        "planned": "同 rebuffering_ratio；另需真实播放器的 stall 事件日志作为对照",
     },
     {
         "standard": "avg_bitrate_kbps（客户端实际接收码率）",
@@ -181,14 +200,23 @@ def metric_coverage(rows: list[dict] | None = None) -> list[dict]:
 def to_coverage_markdown(rows: list[dict] | None = None) -> str:
     cov = metric_coverage(rows)
     measured = [c for c in cov if c["status"] == "MEASURED"]
-    missing = [c for c in cov if c["status"] != "MEASURED"]
+    modeled = [c for c in cov if c["status"] == "MODEL_ONLY"]
+    missing = [c for c in cov if c["status"] == "NOT_MEASURED"]
+
+    def _nn(c: dict) -> str:
+        return "—" if c["non_null"] is None else f"{c['non_null']}/{c['total']}"
 
     lines = ["# 标准指标覆盖矩阵", ""]
-    lines.append(f"已测 **{len(measured)}** 项，未测 **{len(missing)}** 项"
-                 f"（共 {len(cov)} 项）。本表由 `src/orchestrator/analyze.py` 生成，"
+    lines.append(f"已实测 **{len(measured)}** 项，仅模型推算 **{len(modeled)}** 项，"
+                 f"未测 **{len(missing)}** 项（共 {len(cov)} 项）。"
+                 f"本表由 `src/orchestrator/analyze.py` 生成，"
                  f"通过 `python src/orchestrator/analyze.py --coverage [--batch <批次>]` 刷新。")
     lines += ["", "> 空白处不填 0，也不填估算值。未测就是未测，原因写在表里——"
-                  "把缺测指标估一个数填上去，比缺测本身危害更大。", ""]
+                  "把缺测指标估一个数填上去，比缺测本身危害更大。",
+              ">",
+              "> 三档状态：**MEASURED** = 采集器直接测得；**MODEL_ONLY** = 由模型在明确假设下推算，"
+              "写进报告必须带「模型」二字；**NOT_MEASURED** = 既无数据、也无可靠模型。", ""]
+
 
     lines += ["## 已测量（有本仓库字段直接支撑）", "",
               "| 标准指标 | 单位 | 本仓库字段 | 批次内非空 | 口径限制 |",
@@ -197,6 +225,13 @@ def to_coverage_markdown(rows: list[dict] | None = None) -> str:
         non_null = "—" if c["non_null"] is None else f"{c['non_null']}/{c['total']}"
         lines.append(f"| {c['standard']} | {c['unit']} | `{c['proxy_field']}` | {non_null} | "
                      f"{c['planned'] or '—'} |")
+
+    lines += ["", "## 仅模型推算（MODEL_ONLY，禁止写成实测）", "",
+              "| 标准指标 | 单位 | 模型字段 | 批次内非空 | 模型假设与不可宣称的边界 |",
+              "|---|---|---|---|---|"]
+    for c in modeled:
+        lines.append(f"| {c['standard']} | {c['unit']} | `{c['proxy_field']}` | {_nn(c)} | "
+                     f"{c['missing_reason']} |")
 
     lines += ["", "## 未测量（无字段、或仅有不等同的近似）", "",
               "| 标准指标 | 近似字段 | 近似是否等同 | 缺测原因 | 计划 |",
@@ -241,6 +276,11 @@ def load_batch(batch: str) -> list[dict]:
         nominal = duration * fps
         steady_window = duration - (first_dec or 0) / 1000.0
         server_side = m.get("server_side") or {}
+        # v0.4: 有逐帧轨迹的批次才推算播放器缓冲/卡顿；旧批次没有轨迹，
+        # 一律标 NOT_MEASURED，绝不拿帧数差反推一个"看起来像卡顿"的数字。
+        # 传入采集窗口结束时刻，使"窗口结束仍未到达的媒体时间"也算缺水，
+        # 否则重度拥塞档（帧数远低于墙钟）会被模型算成"比轻度拥塞还顺"。
+        playback = _playback_from_trace(mf.parent, window_ms=(duration * 1000.0) if duration else None)
         # 三段拆解：把首帧延迟这个黑盒拆成「会话建立 / 等待首包 / 首包到可解码」，
         # 用于回答「施加了 X ms 单向延迟，为什么首帧慢了 N 倍」这类追问。
         t_conn = c.get("t0_to_connect_ms")
@@ -266,8 +306,41 @@ def load_batch(batch: str) -> list[dict]:
             "window_fps": c.get("window_fps"),
             "server_discard_frames": server_side.get("reader_too_slow_frames_total"),
             "client_start_offset_ms": m.get("client_start_offset_ms"),
+            # v0.4 新增：播放器缓冲模型输出，全部为 MODEL_ONLY，不能当实测卡顿用
+            "playback_status": playback.get("measurement_status"),
+            "startup_delay_ms": playback.get("startup_delay_ms"),
+            "stall_count": playback.get("stall_count"),
+            "stall_total_ms": playback.get("stall_total_ms"),
+            "rebuffering_ratio": playback.get("rebuffering_ratio"),
+            "buffer_min_ms": playback.get("buffer_min_ms"),
+            "frame_trace_rows": (c.get("frame_trace") or {}).get("rows"),
         })
     return rows
+
+
+def _playback_from_trace(exp_dir: Path, window_ms: float | None = None) -> dict:
+    """读 frames.csv 并跑播放器模型；任何一环缺失都返回 NOT_MEASURED 而不是 0。
+
+    window_ms 传采集窗口的墙钟结束时刻（相对 t0），让"窗口结束仍未到达的媒体时间"
+    也计入缺水；为 None 时模型只算到最后一帧到达为止，对重度拥塞档位会偏乐观。
+    """
+    if pm is None:
+        return {"measurement_status": "NOT_MEASURED",
+                "missing_reason": "player_model.py 未加载"}
+    trace_path = exp_dir / "frames.csv"
+    try:
+        trace = pm.load_frame_trace(trace_path)
+    except Exception as e:  # 单次实验的坏轨迹不应该让整批分析中断
+        return {"measurement_status": "NOT_MEASURED",
+                "missing_reason": f"轨迹读取失败 {type(e).__name__}: {e}"}
+    if not trace:
+        return {"measurement_status": "NOT_MEASURED",
+                "missing_reason": "无 frames.csv（采集器 v0.3 及更早批次）"}
+    try:
+        return pm.simulate_playback(trace, startup_buffer_ms=STARTUP_BUFFER_MS, window_ms=window_ms)
+    except Exception as e:
+        return {"measurement_status": "NOT_MEASURED",
+                "missing_reason": f"模型计算失败 {type(e).__name__}: {e}"}
 
 
 def aggregate(rows: list[dict]) -> list[dict]:
@@ -285,7 +358,9 @@ def aggregate(rows: list[dict]) -> list[dict]:
         for key in ("first_packet_ms", "first_decode_ms", "frames_decoded",
                     "delivery_ratio", "steady_fps",
                     "seg_session_setup_ms", "seg_connect_to_packet_ms", "seg_packet_to_frame_ms",
-                    "window_fps", "server_discard_frames", "frames_flushed"):
+                    "window_fps", "server_discard_frames", "frames_flushed",
+                    "startup_delay_ms", "stall_count", "stall_total_ms",
+                    "rebuffering_ratio", "buffer_min_ms"):
             vals = [i[key] for i in items if i[key] is not None]
             if not vals:
                 rec[key + "_mean"] = None
@@ -327,6 +402,19 @@ def to_markdown(summary: list[dict]) -> str:
             f"{s['seg_connect_to_packet_ms_mean']} | {s['seg_packet_to_frame_ms_mean']} | "
             f"{s['first_decode_ms_mean']} |"
         )
+    lines += ["", "## 播放器缓冲模型（MODEL_ONLY，非实测）", "",
+              f"起播缓冲阈值假设 {STARTUP_BUFFER_MS:.0f} ms、恒定 1x 播放速率；"
+              "输入为采集器逐帧轨迹，输出为模型推算值。",
+              "",
+              "| 档位 | n | 起播延迟 ms（模型） | 卡顿次数（模型） | 重缓冲时长 ms（模型） | 重缓冲占比（模型） | 缓冲最低水位 ms |",
+              "|---|---|---|---|---|---|---|"]
+    for s in summary:
+        lines.append(
+            f"| {s['profile']} | {s['n']} | {s['startup_delay_ms_mean']} | "
+            f"{s['stall_count_mean']} | {s['stall_total_ms_mean']} | "
+            f"{s['rebuffering_ratio_mean']} | {s['buffer_min_ms_mean']} |"
+        )
+
     lines += ["", "## 口径与边界", "",
               "- 帧数取采集器 flush 后的总帧数（v0.3 起），旧批次（无该字段）回退到 frames_decoded，",
               "  其值系统性偏小（见 reports/decoder_verification.md）。",
@@ -338,6 +426,10 @@ def to_markdown(summary: list[dict]) -> str:
               "  实测在 299~1638ms 之间随档位跳动；该段**不是网络性能指标**，禁止用来比较档位优劣。",
               "- 「连接→首包」实测各档位均仅 25~36ms，说明代理对数据面首包到达几乎没有可见影响；",
               "  延迟/抖动档位的首帧增量主要来自会话建立（RTSP 握手往返）阶段，不是媒体数据被拖慢。",
+              "- 「播放器缓冲模型」一栏全部由 `src/orchestrator/player_model.py` 在恒定播放速率假设下推算，",
+              "  状态为 MODEL_ONLY：它回答「这段帧到达序列放到理想播放器上会不会卡」，",
+              "  不等于「用户实际卡了几下」——真实播放器还有解码前缓冲、渲染队列、vsync 与 A/V 同步。",
+              "- 仅采集器 v0.4+ 的批次有 frames.csv；旧批次该列全为空，属未测，不是 0。",
               "- 以上任何一项都不是 MOS，也不代表用户主观感受；用户可见首帧尚未采集（需显示侧证据）。"]
     return "\n".join(lines)
 

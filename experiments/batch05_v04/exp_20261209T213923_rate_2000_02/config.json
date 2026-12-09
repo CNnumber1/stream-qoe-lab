@@ -1,0 +1,32 @@
+{
+  "protocol": "RTSP",
+  "transport": "tcp",
+  "client_url": "rtsp://127.0.0.1:8555/live",
+  "publish_url": "rtsp://127.0.0.1:8554/live",
+  "publish_mode": "ffmpeg -re -stream_loop -1 -c copy",
+  "client_duration_s": 20.0,
+  "mediamtx_config": "D:\\proj\\7.实习项目\\1.项目\\2.StreamQoELab\\config\\mediamtx.yml",
+  "network_profile": "rate_2000",
+  "network_applied": {
+    "delay_ms": 0,
+    "jitter_ms": 0,
+    "rate_kbps": 2000
+  },
+  "network_note": "2Mbps 吞吐上限，约为源码率 49%，重度拥塞",
+  "network_observed": {
+    "connections": 2,
+    "bytes_c2s": 474,
+    "bytes_s2c": 4959345,
+    "applied": {
+      "delay_ms": 0.0,
+      "jitter_ms": 0.0,
+      "rate_kbps": 2000.0,
+      "rate_bucket_cap_bytes": 25000,
+      "rate_burst_semantics": "token bucket, cap = 100ms of target rate, partial-forward",
+      "rate_limit_direction": "both (c2s and s2c)",
+      "loss_pct": 0,
+      "loss_supported": false,
+      "loss_note": "TCP 转发无法真实丢包，丢包实验需 RTSP/UDP (v0.2)"
+    }
+  }
+}

@@ -1,3 +1,14 @@
+---
+AIGC:
+    Label: "1"
+    ContentProducer: 001191440300708461136T1XGW3
+    ProduceID: 7249ec200c72cba86f68a2e1e936d726_b08ce45ff3c711f191b5525400cd780f
+    ReservedCode1: QHvcE12/HGszdtrgbhSYO+wPjqp8qCHRvDsW2SlvQgaBESKJZ2kJYUFmmAxGQvkHI0pWiu+r/Js+4NZ6DfjB64FF5G8uAUqdMO4N5nZBwvlEi9SI9+3B+zHc7CqWhKgQ+nGBnXfsNfg+tyI4bHU4SKPbvGMD74pPnU3POpHqM3trkxUMIW/0YIoFd+s=
+    ContentPropagator: 001191440300708461136T1XGW3
+    PropagateID: 7249ec200c72cba86f68a2e1e936d726_b08ce45ff3c711f191b5525400cd780f
+    ReservedCode2: QHvcE12/HGszdtrgbhSYO+wPjqp8qCHRvDsW2SlvQgaBESKJZ2kJYUFmmAxGQvkHI0pWiu+r/Js+4NZ6DfjB64FF5G8uAUqdMO4N5nZBwvlEi9SI9+3B+zHc7CqWhKgQ+nGBnXfsNfg+tyI4bHU4SKPbvGMD74pPnU3POpHqM3trkxUMIW/0YIoFd+s=
+---
+
 # 根目录临时输出归档（2026-12-09）
 
 这里存放原先散落在仓库根目录的 6 个 `.txt`。它们不是新的实验数据，
@@ -23,3 +34,4 @@
   一律以批次目录内的 CSV/JSON 为准——那是脚本直接落盘的产物，这些 txt 是人工复制。
 - 后续同类输出请直接 `python src/orchestrator/analyze.py --batch <batch> | Tee-Object experiments/<batch>/summary_console.txt`，
   不要再写到仓库根目录。
+*（内容由AI生成，仅供参考）*

@@ -1,15 +1,19 @@
 # Stream QoE Lab
 
-> **当前结论版本：`docs/FINDINGS_v0.3.md`**（2026-12-09，采集器 `COLLECTOR_VERSION = v0.3`）。
-> 测量可信度验证：`docs/VERIFICATION_v0.3.md`；可信度分级：`docs/MEASUREMENT_TRUST_MATRIX.md`。
+> **当前结论版本：`docs/FINDINGS_v0.4.md`**（2026-12-09，采集器 `COLLECTOR_VERSION = v0.4`）。
+> 测量可信度验证：`docs/VERIFICATION_v0.3.md`；可信度分级：`docs/MEASUREMENT_TRUST_MATRIX.md`；
+> 指标覆盖矩阵：`reports/metric_coverage.md`。
 >
-> 正式批次：`experiments/batch03_v03`（5 档 × 5 次 × 20s = 25 次，全部 ok，统一 `--warmup 2.0`）。
+> 正式批次：`experiments/batch05_v04`（5 档 × 5 次 × 20s = 25 次，全部 ok，统一 `--warmup 2.0`）。
 >
-> **两套口径不可混用：**
-> - `docs/FINDINGS_v0.2.md`：v0.2 口径的历史结论（`batch02_20261208`）。其**首帧绝对值**与 v0.3 不可比
->   （受 GOP 相位支配），但档间规律与 v0.3 一致。
-> - `docs/FINDINGS_v0.3.md`：当前版本。修正了 B 帧尾帧丢失、增加服务端独立观测、把预热窗口显式化，
->   并给出首帧延迟的三段拆解与"首帧绝对值不可解释为网络时延"的量化边界。
+> **三套口径不可混用：**
+> - `docs/FINDINGS_v0.2.md`：v0.2 口径的历史结论（`batch02_20261208`）。其**首帧绝对值**与 v0.3 及以后不可比
+>   （受 GOP 相位支配），但档间规律一致。
+> - `docs/FINDINGS_v0.3.md`：v0.3 口径（`batch03_v03`）。修正 B 帧尾帧丢失、增加服务端独立观测、
+>   把预热窗口显式化，给出首帧延迟三段拆解。
+> - `docs/FINDINGS_v0.4.md`：当前版本。**未改动 v0.3 的任何字段口径**，在同一批次上新增逐帧轨迹
+>   `frames.csv` 与播放器缓冲模型（`MODEL_ONLY`），首次给出卡顿次数/重缓冲占比，
+>   并逐档列出与 v0.3 的一致性差异（首帧 ≤0.4%）。
 >
 > `batch01_20261208` 的限速档位因限速器实现缺陷作废，两批对比见 `reports/batch01_vs_batch02.md`。
 
@@ -24,7 +28,7 @@
 
 ---
 
-## 1. 当前状态（v0.3）
+## 1. 当前状态（v0.4）
 
 | 环节 | 状态 | 说明 |
 |---|---|---|
@@ -33,13 +37,13 @@
 | 推流 | 完成 | ffmpeg `-re -stream_loop -1 -c copy`，推流侧始终直连服务端 |
 | 可控网络劣化 | 完成（延迟/抖动/带宽） | 用户态代理 `src/control/netem_proxy.py`，不改系统网络栈 |
 | 丢包劣化 | **未实现** | TCP 转发无法真实丢包，需 RTSP over UDP |
-| 客户端采集 | 完成（首帧类 + 帧率类） | PyAV 显式区分 t0/t1/t2/t3；v0.3 增加显式 flush 与窗口实测 fps |
+| 客户端采集 | 完成（首帧类 + 帧率类） | PyAV 显式区分 t0/t1/t2/t3；v0.3 增加显式 flush 与窗口实测 fps；v0.4 追加逐帧轨迹 `frames.csv` |
 | 服务端独立观测 | 完成（v0.3） | 解析 MediaMTX `server.log`：推流上线、RTP 重封装、读端丢帧数 |
 | 采集器帧计数验证 | **完成（v0.3）** | 已知帧数合成源对照 ffprobe，偏差 0；见 `reports/decoder_verification.md` |
-| 卡顿/重缓冲测量 | **未实现** | 需要播放器缓冲状态而非解码器帧数 |
+| 卡顿/重缓冲测量 | 模型推算（v0.4） | `src/orchestrator/player_model.py` 按恒定 1x 播放速率 + 起播缓冲推算，状态 `MODEL_ONLY`，**不是播放器实测**；见 `docs/FINDINGS_v0.4.md` 第 4 节 |
 | 实验编排与归档 | 完成 | 每次实验唯一 ID，配置/日志/指标/代理实测统计全落盘；就绪改为日志事件判定 |
 | 对照分析 | 完成 | `src/orchestrator/analyze.py`，输出 summary.csv / summary.md |
-| 自动化测试 | 完成（v0.3） | `tests/` 21 条：限速器实测吞吐、解码帧计数一致性、汇总口径不变量、标准指标覆盖矩阵；`pytest -q` 21 passed |
+| 自动化测试 | 完成（v0.4） | `tests/` 35 条：限速器实测吞吐、解码帧计数一致性、汇总口径不变量、标准指标覆盖矩阵、播放器模型边界与接线；`pytest -q` 35 passed |
 | 独立复核（网络时间线） | **未做** | 抓包受 Windows 回环 + Npcap 阻塞，见 `docs/VERIFICATION_v0.3.md` 第 5 节 |
 | 独立复核（首帧时间口径） | **未做** | 需独立播放器（mpv/GStreamer）交叉验证 |
 
@@ -131,13 +135,13 @@ python tools/verify_decoder.py
 
 ```powershell
 python -m pip install -r requirements-dev.txt
-python -m pytest -q          # 21 passed
+python -m pytest -q          # 35 passed
 ```
 
 若在受限环境下报 `PermissionError: ...\pytest-current`（pytest 收尾清理系统 Temp 被拒），
 加 `--basetemp <可写目录>` 把临时目录指到别处即可，这不是测试失败。
 
-四组测试钉住的都是"改坏了会静默变错"的地方：
+五组测试钉住的都是"改坏了会静默变错"的地方：
 
 | 测试 | 钉住什么 | 为什么值得测 |
 |---|---|---|
@@ -145,6 +149,7 @@ python -m pytest -q          # 21 passed
 | `tests/test_frame_count.py` | v0.3 flush 后帧数 == 全量解码帧数；v0.2 少算量恰等于 flush 帧数 | 帧计数系统性低估会让 25 次实验"一致地错" |
 | `tests/test_analyze_summary.py` | delivery_ratio / steady_fps / 三段拆解公式、旧批次回退标记、失败样本剔除、报告无判定词 | 汇总口径漂移后数字仍"看起来对"，但解释力消失 |
 | `tests/test_metric_coverage.py` | TTFF 必须标未测且近似标"不等同"、未测项原因不可为空、已测字段在正式批次必须有值、`--coverage` 只读不改批次文件 | 把 `first_decode_ms` 写成 TTFF、给缺测项估个 0，是最容易让报告"看起来完整"的两步 |
+| `tests/test_player_model.py` | 平稳输入不得算卡顿、断流不得被缓冲吞掉、缓冲可吸收短缺口、无轨迹必须 `NOT_MEASURED`、窗口尾部缺水不得漏算也不得重复计、`analyze.py` 接线到 model 表 | 播放器模型最危险的不是算错，而是"看起来很顺"——模型一旦偏乐观，卡顿结论就变成给劣化背书 |
 
 素材 `media/src_1080p30_10s.mp4` 不入库，缺失时 `test_frame_count.py` 会 skip 而不是假装通过。
 
@@ -199,12 +204,14 @@ python -m pytest -q          # 21 passed
 python src/orchestrator/analyze.py --coverage --batch batch03_v03
 ```
 
-当前矩阵：**已测 6 项、未测 6 项**。三条关键结论先记住：
+当前矩阵（`--batch batch05_v04`）：**已测 6 项、仅模型推算 2 项、未测 4 项**（共 12 项）。四条关键结论先记住：
 
 1. **TTFF 未测**。`first_decode_ms` 的终点是 `decode()` 返回帧，早于播放器渲染，
    只能在报告里写「首帧解码延迟」；写成 TTFF 就是偷换概念，要等 B4 独立播放器交叉验证。
-2. **`rebuffering_ratio` / `stall_count` 未测**。没有播放器缓冲水位，就没有卡顿事件定义，
-   不能事后由帧数反推。
+2. **`rebuffering_ratio` / `stall_count` 只是模型值**。v0.4 起由 `player_model.py` 在
+   「恒定 1x 播放 + 起播缓冲 1000ms」假设下推算，状态为 `MODEL_ONLY`：写进报告必须带「模型」二字，
+   不得写成播放器实测。模型未包含解码前缓冲、渲染队列、vsync、A/V 同步与 ABR 切换，
+   真实播放器只会更差。
 3. **`packet_loss_pct` / `avg_bitrate_kbps` / `jitter_actual_ms` 未测**。TCP 转发下丢包被重传掩盖，
    代理侧字节计数也不等于客户端实际收到字节。缺测理由写在矩阵里，不填 0、不估算。
 
@@ -212,13 +219,26 @@ python src/orchestrator/analyze.py --coverage --batch batch03_v03
 若某字段标为已测、但批次数据全为空，矩阵会在「本批次的数据缺口」里点名，
 用来抓「文档写了已测、数据里其实没有」的漂移。
 
+### 6.2 播放器缓冲模型（MODEL_ONLY）
+
+`src/orchestrator/player_model.py` 输入逐帧 `(arrival_ms, pts_s)`，输出 `startup_delay_ms`、
+`stall_count`、`stall_total_ms`、`rebuffering_ratio`、`buffer_min_ms`。三条硬规则：
+
+1. **模型就是模型**：结果状态恒为 `MODEL_ONLY`，`summary.md` 里单独成表，标题带 `(MODEL_ONLY)`；
+   与实测指标混排会被测试拦住。
+2. **窗口尾部必须显式传**：不传 `window_ms` 时只算到最后一帧到达，重度拥塞档会把"窗口结束仍缺水"
+   漏算成不卡；`analyze.py` 已按采集窗口时长传入。
+3. **不许单独用 `stall_count` 排序档位**：3.5Mbps 档 39.4 次（单次 32ms）、2Mbps 档 15.0 次（单次 134ms），
+   次数少≠体验好。必须与 `rebuffering_ratio` / `stall_total_ms` / `window_fps` 同读。
+
 ---
 
 ## 7. 已知限制
 
 1. **丢包未实现**：TCP 转发无法真实丢包。丢包实验需要 RTSP over UDP。
-2. **无卡顿/重缓冲测量**：当前采集的是解码器帧数，不是播放器缓冲状态。卡顿时长、卡顿次数、
-   重缓冲恢复时间均未测量，需用带缓冲的播放器（如 ffplay/mpv/GStreamer）补。
+2. **卡顿/重缓冲只有模型值，无实测**：`stall_count` / `rebuffering_ratio` 来自 `player_model.py`
+   的缓冲水位模拟（`MODEL_ONLY`），不是播放器实测；要到实测至少需要独立播放器（libVLC/GStreamer）
+   交叉验证。模型的已知偏乐观之处：丢帧导致的 PTS 跳跃会被当成"数据够"（见 `docs/FINDINGS_v0.4.md` 第 5 节）。
 3. **无主观数据**：未做任何主观评分实验，也没有资格做。
 4. **首帧时间口径无独立复核**：帧计数已用 ffprobe 独立验证（✅），但首帧时间仍只有自研采集器一处来源，
    需独立播放器交叉验证。
@@ -242,7 +262,7 @@ python src/orchestrator/analyze.py --coverage --batch batch03_v03
    延迟类劣化推高首帧延迟、稳态帧率接近满帧；带宽类劣化压低稳态帧率、首帧延迟接近基线；
    且 rate_2000 档的 `server_discard_frames` 显著大于 0，normal 档为 0。
 5. 首帧**绝对数值**不要求与历史批次一致（受 GOP 相位支配），只要求同批次内档间关系一致。
-6. 跑 `python -m pytest -q`，21 条通过（素材缺失时帧计数那 2 条为 skip，不算通过）；
+6. 跑 `python -m pytest -q`，35 条通过（素材缺失时帧计数那 2 条为 skip，不算通过）；
    并用 `--coverage` 刷新标准指标覆盖矩阵，确认「未测」项没有被悄悄改成估算值。
 
 若档间规律不一致，请先核对第 5 节档位定义与第 6 节口径是否一致，再核对媒资 SHA256 与 `--warmup`。

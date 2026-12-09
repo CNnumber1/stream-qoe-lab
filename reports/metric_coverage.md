@@ -1,8 +1,10 @@
 # 标准指标覆盖矩阵
 
-已测 **6** 项，未测 **6** 项（共 12 项）。本表由 `src/orchestrator/analyze.py` 生成，通过 `python src/orchestrator/analyze.py --coverage [--batch <批次>]` 刷新。
+已实测 **6** 项，仅模型推算 **2** 项，未测 **4** 项（共 12 项）。本表由 `src/orchestrator/analyze.py` 生成，通过 `python src/orchestrator/analyze.py --coverage [--batch <批次>]` 刷新。
 
 > 空白处不填 0，也不填估算值。未测就是未测，原因写在表里——把缺测指标估一个数填上去，比缺测本身危害更大。
+>
+> 三档状态：**MEASURED** = 采集器直接测得；**MODEL_ONLY** = 由模型在明确假设下推算，写进报告必须带「模型」二字；**NOT_MEASURED** = 既无数据、也无可靠模型。
 
 ## 已测量（有本仓库字段直接支撑）
 
@@ -15,13 +17,18 @@
 | 交付率 | ratio | `delivery_ratio` | 25/25 | 会被长首帧稀释，必须与 window_fps 一起读 |
 | 服务端丢帧数 | frames | `server_discard_frames` | 25/25 | 第三方观测（MediaMTX server.log），只证明服务端丢了帧，不证明用户看到卡顿 |
 
+## 仅模型推算（MODEL_ONLY，禁止写成实测）
+
+| 标准指标 | 单位 | 模型字段 | 批次内非空 | 模型假设与不可宣称的边界 |
+|---|---|---|---|---|
+| rebuffering_ratio（重缓冲时长占比） | ratio | `rebuffering_ratio` | 25/25 | 值为 player_model.py 在恒定播放速率假设下的模拟结果，不是播放器实测；未包含解码前缓冲、渲染队列、vsync 提交、A/V 同步与自适应码率切换 |
+| stall_count（卡顿次数） | 次 | `stall_count` | 25/25 | 同 rebuffering_ratio：卡顿事件来自模型对缓冲水位触底次数的统计，非播放器实测 |
+
 ## 未测量（无字段、或仅有不等同的近似）
 
 | 标准指标 | 近似字段 | 近似是否等同 | 缺测原因 | 计划 |
 |---|---|---|---|---|
-| TTFF（首帧显示） | `first_decode_ms` | **不等同** | first_decode_ms 的终点是 decode() 返回帧，早于播放器渲染/合成器提交；缺少显示侧证据（PTS 上屏、vsync 提交、合成器帧计数） | B4 播放器缓冲模型 + 独立播放器（mpv/GStreamer）交叉验证后才可称为 TTFF |
-| rebuffering_ratio（重缓冲时长占比） | 无 | **不等同** | 需要播放器侧缓冲水位/卡顿时长，当前采集的是解码器帧数，没有缓冲状态 | B4：player_model.py 记录缓冲水位与 stall 区间 |
-| stall_count（卡顿次数） | 无 | **不等同** | 同 rebuffering_ratio：无缓冲状态即无卡顿事件定义，不能事后由帧数反推 | B4 |
+| TTFF（首帧显示） | `first_decode_ms` | **不等同** | first_decode_ms 的终点是 decode() 返回帧，早于播放器渲染/合成器提交；缺少显示侧证据（PTS 上屏、vsync 提交、合成器帧计数） | v0.4 起 player_model 给出 startup_delay_ms（起播延迟模型值），可作为 TTFF 上界的模型估计；但要称 TTFF 仍需显示侧证据（合成器/vsync），故本行维持未测 |
 | avg_bitrate_kbps（客户端实际接收码率） | 无 | **不等同** | 只有经过代理的档位有 bytes_s2c 计数，normal 档直连无字节统计；且代理侧计数不等于客户端实际收到字节（受 TCP 重传/缓冲影响） | 在采集器侧统计 demux 出的 packet.size 累计，按窗口求平均 |
 | packet_loss_pct（链路丢包率） | 无 | **不等同** | RTSP over TCP 下丢包被重传掩盖，代理也无法真实丢包（loss_supported=false） | B5：RTSP over UDP + netem 等效丢包注入，1%/3% 两档 + normal 对照 |
 | jitter_actual_ms（到达间隔抖动） | 无 | **不等同** | 只记录了施加的抖动配置值，未统计包到达间隔分布（需要 per-packet 时间戳序列） | 采集器增加 packet 到达时间序列后统计 P95-P50 / 标准差 |

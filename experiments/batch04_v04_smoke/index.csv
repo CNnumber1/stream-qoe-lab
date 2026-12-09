@@ -1,0 +1,2 @@
+﻿exp_id,profile,seq,status,server_ready_ms,t0_to_first_packet_ms,t0_to_first_decoded_frame_ms,frames_decoded,decode_errors,finished_at,dir,collector_version,frames_flushed,frames_total,window_fps,server_discard_frames,server_rtp_remux,publisher_ready_mode,frame_trace_rows
+exp_20261209T213006_normal_01,normal,1,ok,566.97,834.38,1668.93,201,0,2026-12-09T21:30:18,D:\proj\7.实习项目\1.项目\2.StreamQoELab\experiments\batch04_v04\exp_20261209T213006_normal_01,v0.4,2,203,31.806,0,True,log_event,203

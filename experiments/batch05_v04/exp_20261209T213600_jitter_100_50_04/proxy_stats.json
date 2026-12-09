@@ -1,0 +1,16 @@
+{
+  "connections": 2,
+  "bytes_c2s": 474,
+  "bytes_s2c": 10044029,
+  "applied": {
+    "delay_ms": 100.0,
+    "jitter_ms": 50.0,
+    "rate_kbps": 0.0,
+    "rate_bucket_cap_bytes": 0,
+    "rate_burst_semantics": "unlimited",
+    "rate_limit_direction": "both (c2s and s2c)",
+    "loss_pct": 0,
+    "loss_supported": false,
+    "loss_note": "TCP 转发无法真实丢包，丢包实验需 RTSP/UDP (v0.2)"
+  }
+}

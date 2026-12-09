@@ -164,10 +164,25 @@ def media_fingerprint() -> dict:
 
 # ---------------------------------------------------------------- 采集
 
-COLLECTOR_VERSION = "v0.3"
+COLLECTOR_VERSION = "v0.4"
 
 
-def collect_client(duration_s: float, log_path: Path, url: str) -> dict:
+def write_frame_trace(path: Path, rows) -> None:
+    """逐帧轨迹写盘：frame_index, arrival_ms, pts_s。
+
+    轨迹与 metrics.json 分开存有两个理由：
+      1) 20 s @30fps ≈ 600 行，塞进 metrics.json 会让「一次实验一个 JSON」变成几十 KB，
+         批量读 25 个批次时脚本明显变慢；
+      2) 轨迹是原始观测，指标是派生结论，两者混在一个文件里，改口径时容易顺手改数据。
+    """
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["frame_index", "arrival_ms", "pts_s"])
+        w.writerows(rows)
+
+
+def collect_client(duration_s: float, log_path: Path, url: str,
+                   trace_path: Path | None = None) -> dict:
     """
     客户端采集：只用 PyAV 显式区分四类时间点。
       t0  : 采集函数进入（客户端启动）
@@ -192,10 +207,12 @@ def collect_client(duration_s: float, log_path: Path, url: str) -> dict:
             "t3_last_decoded_frame": "窗口内最后一个 decode() 返回帧的时间",
             "window_fps": "frames_decoded / (t3 - t2)，客户端解码侧窗口内实测帧率",
             "note": "t2 是客户端解码首帧，不等于用户可见首帧；用户可见首帧需要显示侧证据，v0.3 仍未测量",
+            "frame_trace": "v0.4 起 frames.csv 逐帧记录 (arrival_ms, pts_s)，供 player_model 推算缓冲/卡顿；无法反推显示侧首帧",
         },
         "connect_ok": False,
     }
     lines = []
+    trace = []
     t0 = time.perf_counter()
     t1 = None
     t2 = None
@@ -235,10 +252,13 @@ def collect_client(duration_s: float, log_path: Path, url: str) -> dict:
                 for frame in packet.decode():
                     frames += 1
                     now = time.perf_counter()
+                    pts_s = float(frame.pts * frame.time_base) if frame.pts is not None else None
                     if t2 is None:
                         t2 = now
-                        first_pts = float(frame.pts * frame.time_base) if frame.pts is not None else None
+                        first_pts = pts_s
                     t3 = now
+                    if trace_path is not None and pts_s is not None:
+                        trace.append((len(trace), round((now - t0) * 1000, 3), round(pts_s, 6)))
             except av.error.InvalidDataError as e:
                 decode_errors += 1
                 lines.append(f"decode_error: {e}")
@@ -251,6 +271,11 @@ def collect_client(duration_s: float, log_path: Path, url: str) -> dict:
             for frame in stream.codec_context.decode(None):
                 frames_flushed += 1
                 t3 = time.perf_counter()
+                # flush 出来的帧在窗口内已到达，只是滞留在解码器里；其真实到达时刻早于
+                # 此刻，这里只能记窗口结束时刻，属保守偏晚（影响 ≤ 缓冲深度，通常 1~2 帧）
+                if trace_path is not None and frame.pts is not None:
+                    trace.append((len(trace), round((t3 - t0) * 1000, 3),
+                                  round(float(frame.pts * frame.time_base), 6)))
         except Exception as e:
             metrics["flush_error"] = f"{type(e).__name__}: {e}"
         lines.append(f"flush: frames_flushed={frames_flushed}")
@@ -264,6 +289,24 @@ def collect_client(duration_s: float, log_path: Path, url: str) -> dict:
             except Exception:
                 pass
         log_path.write_text("\n".join(lines), encoding="utf-8")
+        # v0.4: 逐帧轨迹落盘。metrics.json 只存摘要，避免单文件膨胀几十倍；
+        # 轨迹缺失时显式标记，让下游把缓冲类指标标成 NOT_MEASURED 而不是猜。
+        if trace_path is not None:
+            try:
+                write_frame_trace(trace_path, trace)
+                metrics["frame_trace"] = {
+                    "path": trace_path.name,
+                    "rows": len(trace),
+                    "collector_version": COLLECTOR_VERSION,
+                    "columns": "frame_index,arrival_ms,pts_s",
+                    "note": "arrival_ms 相对 t0；播放器缓冲/卡顿由 src/orchestrator/player_model.py 离线推算，属 MODEL_ONLY",
+                }
+            except OSError as e:
+                metrics["frame_trace"] = {"path": None, "rows": 0,
+                                          "error": f"{type(e).__name__}: {e}"}
+        else:
+            metrics["frame_trace"] = {"path": None, "rows": 0,
+                                      "note": "本次采集未启用逐帧轨迹"}
 
     metrics["packets"] = packets
     metrics["empty_packets"] = empty_packets
@@ -352,7 +395,8 @@ def run_once(profile: str, seq: int, client_duration_s: float, batch: str = "adh
         result["warmup_s"] = warmup_s
 
         # 4) 客户端采集
-        result["client"] = collect_client(client_duration_s, exp_dir / "client.log", url)
+        result["client"] = collect_client(client_duration_s, exp_dir / "client.log", url,
+                                          trace_path=exp_dir / "frames.csv")
 
     finally:
         for proc in (proxy, publisher, server):
@@ -404,7 +448,9 @@ def append_index(result: dict, exp_dir: Path, index_csv: Path) -> None:
               "frames_decoded", "decode_errors", "finished_at", "dir",
               # v0.3 新增：口径版本、flush 后总帧数、窗口实测帧率、服务端独立观测
               "collector_version", "frames_flushed", "frames_total", "window_fps",
-              "server_discard_frames", "server_rtp_remux", "publisher_ready_mode"]
+              "server_discard_frames", "server_rtp_remux", "publisher_ready_mode",
+              # v0.4 新增：逐帧轨迹行数，0 表示该次实验没有轨迹（缓冲类指标不可推算）
+              "frame_trace_rows"]
     client = result.get("client", {})
     server_side = result.get("server_side", {})
     row = {
@@ -426,6 +472,7 @@ def append_index(result: dict, exp_dir: Path, index_csv: Path) -> None:
         "server_discard_frames": server_side.get("reader_too_slow_frames_total"),
         "server_rtp_remux": server_side.get("rtp_remux_to_smaller_packets"),
         "publisher_ready_mode": (result.get("publisher_ready") or {}).get("mode"),
+        "frame_trace_rows": (client.get("frame_trace") or {}).get("rows"),
     }
     new_file = not index_csv.exists()
     with open(index_csv, "a", newline="", encoding="utf-8-sig") as f:

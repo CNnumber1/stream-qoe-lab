@@ -30,7 +30,11 @@ MTX_DIR = BASE / "tools" / "mediamtx"
 MTX_EXE = MTX_DIR / "mediamtx.exe"
 MTX_CFG = BASE / "config" / "mediamtx.yml"
 FFMPEG = Path(r"D:\test\ffmpeg-2025-05-15-git-12b853530a-essentials_build\ffmpeg-2025-05-15-git-12b853530a-essentials_build\bin\ffmpeg.exe")
-SRC_MEDIA = BASE / "media" / "src_1080p30_10s.mp4"
+MEDIA_DIR = BASE / "media"
+DEFAULT_SRC_NAME = "src_1080p30_10s.mp4"
+# v0.5: 源码率不再是隐含常量。P1（MediaQualityLab）的码率阶梯要求「同一段内容、不同码率」，
+# 因此档位可以自带 src 字段，未声明时回落到 DEFAULT_SRC_NAME，保证旧批次口径不变。
+SRC_MEDIA = MEDIA_DIR / DEFAULT_SRC_NAME
 EXP_ROOT = BASE / "experiments"
 INDEX_CSV = EXP_ROOT / "index.csv"
 
@@ -47,7 +51,35 @@ PROFILES = {
     "jitter_100_50": {"delay_ms": 100, "jitter_ms": 50, "rate_kbps": 0,    "note": "100ms 延迟 ±50ms 抖动"},
     "rate_2000":     {"delay_ms": 0,   "jitter_ms": 0,  "rate_kbps": 2000, "note": "2Mbps 吞吐上限，约为源码率 49%，重度拥塞"},
     "rate_3500":     {"delay_ms": 0,   "jitter_ms": 0,  "rate_kbps": 3500, "note": "3.5Mbps 吞吐上限，约为源码率 86%，轻度拥塞"},
+    # v0.5 打通档：网络条件不变，只换源码率，用来回答「同一网络下换更低码率档是否真的救回来」。
+    # src 为该档显式声明的媒体文件名，缺省档位一律回落到 src_1080p30_10s.mp4。
+    "rate_2000_konvid1500": {
+        "delay_ms": 0, "jitter_ms": 0, "rate_kbps": 2000,
+        "src": "src_konvid_1080p30_1500k.mp4",
+        "note": "2Mbps 上限 + 1500kbps 真实素材源（码率低于上限，对应 P1 阶梯 1500k 档）",
+    },
+    "rate_3500_konvid1500": {
+        "delay_ms": 0, "jitter_ms": 0, "rate_kbps": 3500,
+        "src": "src_konvid_1080p30_1500k.mp4",
+        "note": "3.5Mbps 上限 + 1500kbps 真实素材源（网络充足对照）",
+    },
+    "rate_2000_konvid3000": {
+        "delay_ms": 0, "jitter_ms": 0, "rate_kbps": 2000,
+        "src": "src_konvid_1080p30_3000k.mp4",
+        "note": "2Mbps 上限 + 3000kbps 真实素材源（码率高于上限，对应 P1 阶梯高码率档）",
+    },
+    "rate_3500_konvid3000": {
+        "delay_ms": 0, "jitter_ms": 0, "rate_kbps": 3500,
+        "src": "src_konvid_1080p30_3000k.mp4",
+        "note": "3.5Mbps 上限 + 3000kbps 真实素材源（网络充足对照）",
+    },
 }
+
+
+def source_media(profile: str) -> Path:
+    """该档位实际推流的媒体文件：档位未声明 src 时回落到默认合成源。"""
+    name = PROFILES[profile].get("src") or DEFAULT_SRC_NAME
+    return MEDIA_DIR / name
 
 
 def profile_url(profile: str) -> str:
@@ -147,17 +179,19 @@ def parse_server_log(server_log: Path) -> dict:
     }
 
 
-def media_fingerprint() -> dict:
+def media_fingerprint(src: Path | None = None) -> dict:
     import hashlib
-    if not SRC_MEDIA.exists():
-        return {"error": "source media missing"}
+    src = src or SRC_MEDIA
+    if not src.exists():
+        return {"error": "source media missing", "path": str(src)}
     h = hashlib.sha256()
-    with open(SRC_MEDIA, "rb") as f:
+    with open(src, "rb") as f:
         for chunk in iter(lambda: f.read(1 << 20), b""):
             h.update(chunk)
     return {
-        "path": str(SRC_MEDIA),
-        "size_bytes": SRC_MEDIA.stat().st_size,
+        "path": str(src),
+        "filename": src.name,
+        "size_bytes": src.stat().st_size,
         "sha256": h.hexdigest(),
     }
 
@@ -349,6 +383,7 @@ def run_once(profile: str, seq: int, client_duration_s: float, batch: str = "adh
     publisher = None
     proxy = None
     prof = PROFILES[profile]
+    src_file = source_media(profile)
     url = profile_url(profile)
     result = {"exp_id": exp_id, "profile": profile, "seq": seq, "client_url": url}
     proxy_stats_file = exp_dir / "proxy_stats.json"
@@ -377,7 +412,7 @@ def run_once(profile: str, seq: int, client_duration_s: float, batch: str = "adh
         # 3) 推流（-re 实时、-stream_loop 保证客户端采集期间流不断；推流侧始终直连服务端）
         publisher = subprocess.Popen(
             [str(FFMPEG), "-hide_banner", "-loglevel", "info", "-re",
-             "-stream_loop", "-1", "-i", str(SRC_MEDIA),
+             "-stream_loop", "-1", "-i", str(src_file),
              "-c", "copy", "-f", "rtsp", "-rtsp_transport", "tcp",
              f"rtsp://127.0.0.1:{RTSP_PORT}{RTSP_PATH}"],
             stdout=publish_log, stderr=subprocess.STDOUT,
@@ -418,13 +453,14 @@ def run_once(profile: str, seq: int, client_duration_s: float, batch: str = "adh
             observed = {"error": "proxy_stats.json 解析失败"}
 
     result["env"] = env_fingerprint()
-    result["media"] = media_fingerprint()
+    result["media"] = media_fingerprint(src_file)
     result["config"] = {
         "protocol": "RTSP",
         "transport": "tcp",
         "client_url": url,
         "publish_url": f"rtsp://127.0.0.1:{RTSP_PORT}{RTSP_PATH}",
         "publish_mode": "ffmpeg -re -stream_loop -1 -c copy",
+        "source_media": src_file.name,
         "client_duration_s": client_duration_s,
         "mediamtx_config": str(MTX_CFG),
         "network_profile": profile,
@@ -450,7 +486,9 @@ def append_index(result: dict, exp_dir: Path, index_csv: Path) -> None:
               "collector_version", "frames_flushed", "frames_total", "window_fps",
               "server_discard_frames", "server_rtp_remux", "publisher_ready_mode",
               # v0.4 新增：逐帧轨迹行数，0 表示该次实验没有轨迹（缓冲类指标不可推算）
-              "frame_trace_rows"]
+              "frame_trace_rows",
+              # v0.5 新增：本次实际推流的源文件，跨项目对照（P1 码率阶梯）时按它分组
+              "source_media"]
     client = result.get("client", {})
     server_side = result.get("server_side", {})
     row = {
@@ -473,6 +511,7 @@ def append_index(result: dict, exp_dir: Path, index_csv: Path) -> None:
         "server_rtp_remux": server_side.get("rtp_remux_to_smaller_packets"),
         "publisher_ready_mode": (result.get("publisher_ready") or {}).get("mode"),
         "frame_trace_rows": (client.get("frame_trace") or {}).get("rows"),
+        "source_media": (result.get("media") or {}).get("filename"),
     }
     new_file = not index_csv.exists()
     with open(index_csv, "a", newline="", encoding="utf-8-sig") as f:
@@ -492,6 +531,14 @@ def main() -> int:
     ap.add_argument("--warmup", type=float, default=2.0,
                     help="服务端就绪后到客户端启动之间的显式预热时长（秒），v0.1/v0.2 隐含为 2.0 且未记录")
     args = ap.parse_args()
+
+    if args.profile not in PROFILES:
+        print(f"未知档位 {args.profile}；可选：{', '.join(PROFILES)}")
+        return 2
+    src = source_media(args.profile)
+    if not src.exists():
+        print(f"档位 {args.profile} 需要的源文件不存在：{src}")
+        return 2
 
     EXP_ROOT.mkdir(parents=True, exist_ok=True)
     results = []

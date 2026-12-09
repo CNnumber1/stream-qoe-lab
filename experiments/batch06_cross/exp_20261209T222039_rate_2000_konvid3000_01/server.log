@@ -1,0 +1,34 @@
+2026/12/09 22:20:39 INF MediaMTX v1.22.1, windows, amd64
+2026/12/09 22:20:39 INF configuration loaded from D:\proj\7.实习项目\1.项目\2.StreamQoELab\config\mediamtx.yml
+2026/12/09 22:20:39 INF [RTSP] started with listeners on :8554 (TCP/RTSP)
+2026/12/09 22:20:39 INF [MoQ] started with listeners on :8892 (TCP/HTTP2), :8892 (UDP/HTTP3), :8893 (UDP/QUIC)
+2026/12/09 22:20:40 INF [RTSP] [conn 127.0.0.1:62510] opened
+2026/12/09 22:20:40 INF [RTSP] [conn 127.0.0.1:62510] closed: EOF
+2026/12/09 22:20:40 INF [RTSP] [conn 127.0.0.1:62515] opened
+2026/12/09 22:20:40 INF [RTSP] [conn 127.0.0.1:62515] closed: EOF
+2026/12/09 22:20:40 INF [RTSP] [conn 127.0.0.1:62516] opened
+2026/12/09 22:20:40 INF [RTSP] [session 4f5288f4] created by 127.0.0.1:62516
+2026/12/09 22:20:40 INF [path live] stream is available and online, 1 track (H264)
+2026/12/09 22:20:40 INF [RTSP] [session 4f5288f4] is publishing to path 'live'
+2026/12/09 22:20:40 INF [path live] RTP packets are too big (1472 > 1452), remuxing them into smaller ones
+2026/12/09 22:20:43 INF [RTSP] [conn 127.0.0.1:62519] opened
+2026/12/09 22:20:43 INF [RTSP] [session c0e24680] created by 127.0.0.1:62519
+2026/12/09 22:20:43 INF [RTSP] [session c0e24680] is reading from path 'live', with TCP, 1 track (H264)
+2026/12/09 22:20:50 WAR [RTSP] [session c0e24680] reader is too slow, discarding 28 frames
+2026/12/09 22:20:51 WAR [RTSP] [session c0e24680] reader is too slow, discarding 149 frames
+2026/12/09 22:20:52 WAR [RTSP] [session c0e24680] reader is too slow, discarding 82 frames
+2026/12/09 22:20:53 WAR [RTSP] [session c0e24680] reader is too slow, discarding 145 frames
+2026/12/09 22:20:54 WAR [RTSP] [session c0e24680] reader is too slow, discarding 106 frames
+2026/12/09 22:20:55 WAR [RTSP] [session c0e24680] reader is too slow, discarding 120 frames
+2026/12/09 22:20:56 WAR [RTSP] [session c0e24680] reader is too slow, discarding 122 frames
+2026/12/09 22:20:57 WAR [RTSP] [session c0e24680] reader is too slow, discarding 113 frames
+2026/12/09 22:20:58 WAR [RTSP] [session c0e24680] reader is too slow, discarding 89 frames
+2026/12/09 22:20:59 WAR [RTSP] [session c0e24680] reader is too slow, discarding 82 frames
+2026/12/09 22:21:00 WAR [RTSP] [session c0e24680] reader is too slow, discarding 90 frames
+2026/12/09 22:21:01 WAR [RTSP] [session c0e24680] reader is too slow, discarding 129 frames
+2026/12/09 22:21:02 WAR [RTSP] [session c0e24680] reader is too slow, discarding 81 frames
+2026/12/09 22:21:03 WAR [RTSP] [session c0e24680] reader is too slow, discarding 121 frames
+2026/12/09 22:21:03 INF [RTSP] [session c0e24680] destroyed: torn down by 127.0.0.1:62519
+2026/12/09 22:21:03 INF [RTSP] [conn 127.0.0.1:62519] closed: read tcp 127.0.0.1:8554->127.0.0.1:62519: wsarecv: An existing connection was forcibly closed by the remote host.
+2026/12/09 22:21:03 INF [RTSP] [conn 127.0.0.1:62516] closed: read tcp 127.0.0.1:8554->127.0.0.1:62516: wsarecv: An existing connection was forcibly closed by the remote host.
+2026/12/09 22:21:03 INF [RTSP] [session 4f5288f4] destroyed: not in use

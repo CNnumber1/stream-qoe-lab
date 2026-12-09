@@ -1,0 +1,18 @@
+2026/12/09 22:19:16 INF MediaMTX v1.22.1, windows, amd64
+2026/12/09 22:19:16 INF configuration loaded from D:\proj\7.实习项目\1.项目\2.StreamQoELab\config\mediamtx.yml
+2026/12/09 22:19:16 INF [RTSP] started with listeners on :8554 (TCP/RTSP)
+2026/12/09 22:19:16 INF [MoQ] started with listeners on :8892 (TCP/HTTP2), :8892 (UDP/HTTP3), :8893 (UDP/QUIC)
+2026/12/09 22:19:16 INF [RTSP] [conn 127.0.0.1:62407] opened
+2026/12/09 22:19:16 INF [RTSP] [conn 127.0.0.1:62407] closed: EOF
+2026/12/09 22:19:17 INF [RTSP] [conn 127.0.0.1:62412] opened
+2026/12/09 22:19:17 INF [RTSP] [conn 127.0.0.1:62412] closed: EOF
+2026/12/09 22:19:17 INF [RTSP] [conn 127.0.0.1:62413] opened
+2026/12/09 22:19:17 INF [RTSP] [session fea26ed1] created by 127.0.0.1:62413
+2026/12/09 22:19:17 INF [path live] stream is available and online, 1 track (H264)
+2026/12/09 22:19:17 INF [RTSP] [session fea26ed1] is publishing to path 'live'
+2026/12/09 22:19:17 INF [path live] RTP packets are too big (1472 > 1452), remuxing them into smaller ones
+2026/12/09 22:19:19 INF [RTSP] [conn 127.0.0.1:62417] opened
+2026/12/09 22:19:19 INF [RTSP] [session 176204ae] created by 127.0.0.1:62417
+2026/12/09 22:19:19 INF [RTSP] [session 176204ae] is reading from path 'live', with TCP, 1 track (H264)
+2026/12/09 22:19:39 INF [RTSP] [session 176204ae] destroyed: torn down by 127.0.0.1:62417
+2026/12/09 22:19:39 INF [RTSP] [conn 127.0.0.1:62417] closed: EOF

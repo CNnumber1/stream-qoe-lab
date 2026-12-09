@@ -1,12 +1,13 @@
 # Stream QoE Lab
 
-> **当前结论版本：`docs/FINDINGS_v0.4.md`**（2026-12-09，采集器 `COLLECTOR_VERSION = v0.4`）。
+> **当前结论版本：`docs/FINDINGS_v0.5.md`**（2026-12-09，采集器 `COLLECTOR_VERSION = v0.4`，跨项目打通）。
 > 测量可信度验证：`docs/VERIFICATION_v0.3.md`；可信度分级：`docs/MEASUREMENT_TRUST_MATRIX.md`；
 > 指标覆盖矩阵：`reports/metric_coverage.md`。
 >
 > 正式批次：`experiments/batch05_v04`（5 档 × 5 次 × 20s = 25 次，全部 ok，统一 `--warmup 2.0`）。
+> 跨项目批次：`experiments/batch06_cross`（2 网络上限 × 2 源码率 × 2 次 × 20s = 8 次，全部 ok）。
 >
-> **三套口径不可混用：**
+> **四套口径不可混用：**
 > - `docs/FINDINGS_v0.2.md`：v0.2 口径的历史结论（`batch02_20261208`）。其**首帧绝对值**与 v0.3 及以后不可比
 >   （受 GOP 相位支配），但档间规律一致。
 > - `docs/FINDINGS_v0.3.md`：v0.3 口径（`batch03_v03`）。修正 B 帧尾帧丢失、增加服务端独立观测、
@@ -14,6 +15,9 @@
 > - `docs/FINDINGS_v0.4.md`：当前版本。**未改动 v0.3 的任何字段口径**，在同一批次上新增逐帧轨迹
 >   `frames.csv` 与播放器缓冲模型（`MODEL_ONLY`），首次给出卡顿次数/重缓冲占比，
 >   并逐档列出与 v0.3 的一致性差异（首帧 ≤0.4%）。
+> - `docs/FINDINGS_v0.5.md`：当前版本。**不改任何 v0.4 的采集口径**，新增多源档位（档位可声明 `src`，
+>   未声明回落合成源）、两条真实内容素材、`select_rung.py` 选档查表，并与 P1 的编码契约
+>   （`ladder_contract.json`）打通，给出「源码率 vs 网络容量」的卡顿开关结论。
 >
 > `batch01_20261208` 的限速档位因限速器实现缺陷作废，两批对比见 `reports/batch01_vs_batch02.md`。
 
@@ -28,11 +32,12 @@
 
 ---
 
-## 1. 当前状态（v0.4）
+## 1. 当前状态（v0.5）
 
 | 环节 | 状态 | 说明 |
 |---|---|---|
 | 固定测试媒资 | 完成 | ffmpeg 合成 1080p30 10s，关键帧间隔 1.0s，SHA256 记录在 `media/manifest.json` |
+| 真实内容素材（v0.5） | 完成 | 取自 P1 的 KoNViD-1k 序列，同内容重采样为 1080p30，libx264 CBR 1500k / 3000k 两档（实测 1554.3 / 3123.8 kbps），`has_b_frames=2` |
 | RTSP 服务端 | 完成 | MediaMTX v1.22.1，仅开 RTSP/TCP，配置在 `config/mediamtx.yml` |
 | 推流 | 完成 | ffmpeg `-re -stream_loop -1 -c copy`，推流侧始终直连服务端 |
 | 可控网络劣化 | 完成（延迟/抖动/带宽） | 用户态代理 `src/control/netem_proxy.py`，不改系统网络栈 |
@@ -41,9 +46,11 @@
 | 服务端独立观测 | 完成（v0.3） | 解析 MediaMTX `server.log`：推流上线、RTP 重封装、读端丢帧数 |
 | 采集器帧计数验证 | **完成（v0.3）** | 已知帧数合成源对照 ffprobe，偏差 0；见 `reports/decoder_verification.md` |
 | 卡顿/重缓冲测量 | 模型推算（v0.4） | `src/orchestrator/player_model.py` 按恒定 1x 播放速率 + 起播缓冲推算，状态 `MODEL_ONLY`，**不是播放器实测**；见 `docs/FINDINGS_v0.4.md` 第 4 节 |
+| 跨项目选档查表（v0.5） | 完成 | `src/orchestrator/select_rung.py` 读 P1 契约 + 本批实测，只做精确匹配、不插值、不内置阈值；见 `docs/FINDINGS_v0.5.md` 第 4 节 |
+| P1 编码契约消费（v0.5） | 完成 | 从 `ladder_contract.json` 取 VMAF 与实测码率；契约未覆盖的档位标 `OUT_OF_CONTRACT`，质量列留空 |
 | 实验编排与归档 | 完成 | 每次实验唯一 ID，配置/日志/指标/代理实测统计全落盘；就绪改为日志事件判定 |
 | 对照分析 | 完成 | `src/orchestrator/analyze.py`，输出 summary.csv / summary.md |
-| 自动化测试 | 完成（v0.4） | `tests/` 35 条：限速器实测吞吐、解码帧计数一致性、汇总口径不变量、标准指标覆盖矩阵、播放器模型边界与接线；`pytest -q` 35 passed |
+| 自动化测试 | 完成（v0.5） | `tests/` 42 条：限速器实测吞吐、解码帧计数一致性、汇总口径不变量、标准指标覆盖矩阵、播放器模型边界与接线、跨项目选档口径；`pytest -q` 42 passed |
 | 独立复核（网络时间线） | **未做** | 抓包受 Windows 回环 + Npcap 阻塞，见 `docs/VERIFICATION_v0.3.md` 第 5 节 |
 | 独立复核（首帧时间口径） | **未做** | 需独立播放器（mpv/GStreamer）交叉验证 |
 
@@ -108,7 +115,9 @@ python src/orchestrator/run_experiment.py --profile normal --repeats 5 --seconds
 ```
 
 参数：
-- `--profile`：`normal` / `delay_200` / `jitter_100_50` / `rate_3500` / `rate_2000`
+- `--profile`：`normal` / `delay_200` / `jitter_100_50` / `rate_3500` / `rate_2000`；
+  跨项目档位：`rate_2000_konvid1500` / `rate_2000_konvid3000` / `rate_3500_konvid1500` / `rate_3500_konvid3000`
+  （网络上限 × 源码率，源码率由档位的 `src` 决定，未声明则回落到合成源）
 - `--repeats`：重复次数，对照实验建议 ≥5
 - `--seconds`：客户端采集窗口，对照实验中必须所有档位一致
 - `--batch`：批次名，数据落在 `experiments/<batch>/`，不同口径的数据不许混放
@@ -135,13 +144,13 @@ python tools/verify_decoder.py
 
 ```powershell
 python -m pip install -r requirements-dev.txt
-python -m pytest -q          # 35 passed
+python -m pytest -q          # 42 passed
 ```
 
 若在受限环境下报 `PermissionError: ...\pytest-current`（pytest 收尾清理系统 Temp 被拒），
 加 `--basetemp <可写目录>` 把临时目录指到别处即可，这不是测试失败。
 
-五组测试钉住的都是"改坏了会静默变错"的地方：
+六组测试钉住的都是"改坏了会静默变错"的地方：
 
 | 测试 | 钉住什么 | 为什么值得测 |
 |---|---|---|
@@ -150,8 +159,9 @@ python -m pytest -q          # 35 passed
 | `tests/test_analyze_summary.py` | delivery_ratio / steady_fps / 三段拆解公式、旧批次回退标记、失败样本剔除、报告无判定词 | 汇总口径漂移后数字仍"看起来对"，但解释力消失 |
 | `tests/test_metric_coverage.py` | TTFF 必须标未测且近似标"不等同"、未测项原因不可为空、已测字段在正式批次必须有值、`--coverage` 只读不改批次文件 | 把 `first_decode_ms` 写成 TTFF、给缺测项估个 0，是最容易让报告"看起来完整"的两步 |
 | `tests/test_player_model.py` | 平稳输入不得算卡顿、断流不得被缓冲吞掉、缓冲可吸收短缺口、无轨迹必须 `NOT_MEASURED`、窗口尾部缺水不得漏算也不得重复计、`analyze.py` 接线到 model 表 | 播放器模型最危险的不是算错，而是"看起来很顺"——模型一旦偏乐观，卡顿结论就变成给劣化背书 |
+| `tests/test_select_rung.py` | 目标码率只从文件名解析、契约查找精确匹配不插值、缺质量值不得当 0、无约束时不给结论、契约覆盖不到的档位不得报成「满足」 | 选档表最容易出的错不是算错，而是把"网络跑得动"读成"这档更好"——缺一个质量数字就悄悄变成推荐 |
 
-素材 `media/src_1080p30_10s.mp4` 不入库，缺失时 `test_frame_count.py` 会 skip 而不是假装通过。
+素材 `media/src_1080p30_10s.mp4` 与两条 `src_konvid_*` 不入库，缺失时相关测试与档位会 skip / 提前报错而不是假装通过。
 
 ---
 
@@ -168,6 +178,17 @@ python -m pytest -q          # 35 passed
 | rate_2000 | 0 | 0 | 2.0Mbps | 49% | 重度拥塞 |
 
 源码率由媒资决定：`media/src_1080p30_10s.mp4` 为 5,077,914 字节 / 10 秒 ≈ 4.06 Mbps。
+
+跨项目档位（v0.5）不负责任何网络变量，只换源码率，用来观察「同一网络容量下源码率变化」：
+
+| 档位 | 吞吐上限 | 源媒体 | 源码率（实测） | 设计意图 |
+|---|---|---|---|---|
+| rate_2000_konvid1500 | 2.0Mbps | `src_konvid_1080p30_1500k.mp4` | 1554.3 kbps | 受限网络 + 低码率源 |
+| rate_2000_konvid3000 | 2.0Mbps | `src_konvid_1080p30_3000k.mp4` | 3123.8 kbps | 受限网络 + 高码率源（超容量） |
+| rate_3500_konvid1500 | 3.5Mbps | `src_konvid_1080p30_1500k.mp4` | 1554.3 kbps | 轻度拥塞 + 低码率源 |
+| rate_3500_konvid3000 | 3.5Mbps | `src_konvid_1080p30_3000k.mp4` | 3123.8 kbps | 轻度拥塞 + 高码率源 |
+
+两条真实内容源同内容、同 1920x1080、同 30fps、同 10s、同 GOP 30，只有编码码率不同。
 
 ---
 
@@ -204,7 +225,8 @@ python -m pytest -q          # 35 passed
 python src/orchestrator/analyze.py --coverage --batch batch03_v03
 ```
 
-当前矩阵（`--batch batch05_v04`）：**已测 6 项、仅模型推算 2 项、未测 4 项**（共 12 项）。四条关键结论先记住：
+当前矩阵（`--batch batch05_v04`）：**已测 6 项、仅模型推算 2 项、未测 4 项**（共 12 项）。
+跨项目批次 `batch06_cross` 的覆盖结论相同（它没有新增任何指标，只换了源媒体）。三条关键结论先记住：
 
 1. **TTFF 未测**。`first_decode_ms` 的终点是 `decode()` 返回帧，早于播放器渲染，
    只能在报告里写「首帧解码延迟」；写成 TTFF 就是偷换概念，要等 B4 独立播放器交叉验证。
@@ -248,6 +270,8 @@ python src/orchestrator/analyze.py --coverage --batch batch03_v03
    不是已证实的归因。
 7. **单机回环**：服务端与客户端在同一台机器，回环网络没有真实链路特征，绝对时延数值不可外推到真实网络。
 8. **时延施加粒度**：代理按 64KB 数据块施加延迟，不是按包，与 Linux netem 的按包延迟语义不同。
+9. **跨项目对照内容单一**：v0.5 的码率对照只用了 1 条 KoNViD 序列，而 P1 契约是 6 条序列的均值，两侧样本量不对等。
+10. **编码契约覆盖窄**：契约只到 1500 kbps，3000k 档没有契约点。选档表在这段留空并标 `OUT_OF_CONTRACT`，不外推、不插值——要覆盖就回 P1 扩契约，不能在本项目补推断值。
 
 ---
 
@@ -262,7 +286,9 @@ python src/orchestrator/analyze.py --coverage --batch batch03_v03
    延迟类劣化推高首帧延迟、稳态帧率接近满帧；带宽类劣化压低稳态帧率、首帧延迟接近基线；
    且 rate_2000 档的 `server_discard_frames` 显著大于 0，normal 档为 0。
 5. 首帧**绝对数值**不要求与历史批次一致（受 GOP 相位支配），只要求同批次内档间关系一致。
-6. 跑 `python -m pytest -q`，35 条通过（素材缺失时帧计数那 2 条为 skip，不算通过）；
+6. 跑 `python -m pytest -q`，42 条通过（素材缺失时帧计数那 2 条为 skip，不算通过）；
    并用 `--coverage` 刷新标准指标覆盖矩阵，确认「未测」项没有被悄悄改成估算值。
+7. 跨项目打通：先在 P1 跑 `export-contract` 得到 `ladder_contract.json`，再跑 `select_rung.py --batch batch06_cross`。
+   应看到 2Mbps + 3000k 档交付率显著低于其余三档（约 0.57 vs 0.94），且该档质量列在契约覆盖前必须为空。
 
 若档间规律不一致，请先核对第 5 节档位定义与第 6 节口径是否一致，再核对媒资 SHA256 与 `--warmup`。

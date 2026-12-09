@@ -1,0 +1,121 @@
+{
+  "batch": "batch06_cross",
+  "contract": {
+    "producer": "MediaQualityLab",
+    "contract_version": "1.0",
+    "point_table": "D:\\proj\\7.实习项目\\1.项目\\1.MediaQualityLab\\data\\experiments\\codec_rd_v1\\codec_rd_points.csv",
+    "sha256": "4bf7338c36777d9441521a956300144eb426be95d79800da5de6d874a022fff4"
+  },
+  "codec": "libx264",
+  "constraints": {
+    "min_vmaf": null,
+    "min_delivery_ratio": null,
+    "max_rebuffering_ratio": null
+  },
+  "rows": [
+    {
+      "profile": "rate_2000_konvid1500",
+      "source_media": "src_konvid_1080p30_1500k.mp4",
+      "source_content": "real",
+      "source_measured_kbps": 1554.3,
+      "contract_status": "MATCHED",
+      "contract_codec": "libx264",
+      "contract_target_kbps": 1500,
+      "contract_vmaf_mean": 96.199,
+      "contract_vmaf_min_worst": 84.354,
+      "delivery_ratio": 0.942,
+      "steady_fps": 30.825,
+      "window_fps": 30.74,
+      "first_decode_ms": 1673.195,
+      "server_discard_frames": 0.0,
+      "rebuffering_ratio_model_only": 0.0,
+      "stall_count_model_only": 0.0,
+      "n": 2,
+      "constraints": {
+        "min_vmaf": "not-required",
+        "min_delivery_ratio": "not-required",
+        "max_rebuffering_ratio": "not-required"
+      },
+      "verdict": "unconstrained",
+      "quality_side": "covered"
+    },
+    {
+      "profile": "rate_2000_konvid3000",
+      "source_media": "src_konvid_1080p30_3000k.mp4",
+      "source_content": "real",
+      "source_measured_kbps": 3123.8,
+      "contract_status": "OUT_OF_CONTRACT",
+      "contract_codec": null,
+      "contract_target_kbps": 3000,
+      "contract_vmaf_mean": null,
+      "contract_vmaf_min_worst": null,
+      "delivery_ratio": 0.568,
+      "steady_fps": 19.87,
+      "window_fps": 19.744,
+      "first_decode_ms": 2867.16,
+      "server_discard_frames": 1392.5,
+      "rebuffering_ratio_model_only": 0.109,
+      "stall_count_model_only": 34.0,
+      "n": 2,
+      "constraints": {
+        "min_vmaf": "not-required",
+        "min_delivery_ratio": "not-required",
+        "max_rebuffering_ratio": "not-required"
+      },
+      "verdict": "unconstrained",
+      "quality_side": "not-covered"
+    },
+    {
+      "profile": "rate_3500_konvid1500",
+      "source_media": "src_konvid_1080p30_1500k.mp4",
+      "source_content": "real",
+      "source_measured_kbps": 1554.3,
+      "contract_status": "MATCHED",
+      "contract_codec": "libx264",
+      "contract_target_kbps": 1500,
+      "contract_vmaf_mean": 96.199,
+      "contract_vmaf_min_worst": 84.354,
+      "delivery_ratio": 0.942,
+      "steady_fps": 30.8,
+      "window_fps": 30.721,
+      "first_decode_ms": 1654.21,
+      "server_discard_frames": 0.0,
+      "rebuffering_ratio_model_only": 0.0,
+      "stall_count_model_only": 0.0,
+      "n": 2,
+      "constraints": {
+        "min_vmaf": "not-required",
+        "min_delivery_ratio": "not-required",
+        "max_rebuffering_ratio": "not-required"
+      },
+      "verdict": "unconstrained",
+      "quality_side": "covered"
+    },
+    {
+      "profile": "rate_3500_konvid3000",
+      "source_media": "src_konvid_1080p30_3000k.mp4",
+      "source_content": "real",
+      "source_measured_kbps": 3123.8,
+      "contract_status": "OUT_OF_CONTRACT",
+      "contract_codec": null,
+      "contract_target_kbps": 3000,
+      "contract_vmaf_mean": null,
+      "contract_vmaf_min_worst": null,
+      "delivery_ratio": 0.942,
+      "steady_fps": 30.83,
+      "window_fps": 30.755,
+      "first_decode_ms": 1672.16,
+      "server_discard_frames": 0.0,
+      "rebuffering_ratio_model_only": 0.0,
+      "stall_count_model_only": 0.0,
+      "n": 2,
+      "constraints": {
+        "min_vmaf": "not-required",
+        "min_delivery_ratio": "not-required",
+        "max_rebuffering_ratio": "not-required"
+      },
+      "verdict": "unconstrained",
+      "quality_side": "not-covered"
+    }
+  ]
+}

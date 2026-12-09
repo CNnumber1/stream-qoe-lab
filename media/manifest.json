@@ -9,5 +9,49 @@
   "codec": "libx264",
   "pix_fmt": "yuv420p",
   "gop": 30,
-  "source": "ffmpeg lavfi testsrc2 (synthetic, reproducible)"
+  "source": "ffmpeg lavfi testsrc2 (synthetic, reproducible)",
+  "assets": [
+    {
+      "file": "src_1080p30_10s.mp4",
+      "role": "default",
+      "content": "synthetic",
+      "source": "ffmpeg lavfi testsrc2 (synthetic, reproducible)",
+      "width": 1920,
+      "height": 1080,
+      "fps": "30/1",
+      "frames": 300,
+      "duration_s": 10.0,
+      "measured_bitrate_kbps": 4059.1,
+      "has_b_frames": 2,
+      "note": "v0.1-v0.4 全部批次的源，合成画面，不能声称真实内容"
+    },
+    {
+      "file": "src_konvid_1080p30_1500k.mp4",
+      "role": "cross-project ladder 1500k",
+      "content": "real",
+      "source": "KoNViD-1k 10008004183.mp4（960x540 25fps）→ 缩放 1920x1080 / 30fps / 循环到 10s / libx264 CBR 1500k / GOP 30",
+      "width": 1920,
+      "height": 1080,
+      "fps": "30/1",
+      "frames": 300,
+      "duration_s": 10.0,
+      "measured_bitrate_kbps": 1554.3,
+      "has_b_frames": 2,
+      "note": "内容来自真实数据集；1080p30 与 10s 为生成时的重采样，不是原始采集规格"
+    },
+    {
+      "file": "src_konvid_1080p30_3000k.mp4",
+      "role": "cross-project ladder 3000k",
+      "content": "real",
+      "source": "KoNViD-1k 10008004183.mp4（960x540 25fps）→ 缩放 1920x1080 / 30fps / 循环到 10s / libx264 CBR 3000k / GOP 30",
+      "width": 1920,
+      "height": 1080,
+      "fps": "30/1",
+      "frames": 300,
+      "duration_s": 10.0,
+      "measured_bitrate_kbps": 3123.8,
+      "has_b_frames": 2,
+      "note": "与 1500k 档同内容同分辨率同帧率，唯一变量是码率"
+    }
+  ]
 }

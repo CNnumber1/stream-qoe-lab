@@ -1,4 +1,4 @@
-"""
+﻿"""
 Stream QoE Lab - 单次实验编排器 (v0.1)
 
 设计依据（对外可辩护门槛）：
@@ -43,6 +43,13 @@ PROXY_PORT = 8555         # 劣化代理监听端口（客户端连这里）
 RTSP_PATH = "/live"
 
 NETEM_PROXY = BASE / "src" / "control" / "netem_proxy.py"
+# v0.6 (B5)：RTSP 应用层代理 + UDP 中继。TCP 代理无法真实丢包，丢包必须走 UDP 路径。
+RTSP_RELAY = BASE / "src" / "control" / "rtsp_udp_relay.py"
+RELAY_PORT = PROXY_PORT          # 对客户端而言只有一个「劣化入口」端口，语义不变
+RELAY_SEED = 20261210            # 种子基值
+# 每次重复用「基值 + 序号」派生独立种子：种子写进 config/metrics 仍可复现，
+# 但 n 次重复是 n 个独立随机样本。早期三次重复共用同一个固定种子，
+# 实际是同一套丢包位置跑三遍（方差恒为 0），不能当作稳定性证据。
 
 # 网络条件档位：单变量原则，一次只改一个维度
 PROFILES = {
@@ -73,7 +80,50 @@ PROFILES = {
         "src": "src_konvid_1080p30_3000k.mp4",
         "note": "3.5Mbps 上限 + 3000kbps 真实素材源（网络充足对照）",
     },
+    # ---------------------------------------------------------------- v0.6 B5：真实丢包
+    # 为什么单独一批：TCP 代理丢不了包，v0.5 之前所有「受限带宽」结论都是靠限速间接制造
+    # 服务端丢帧（reader too slow），不是丢包。这一批第一次把「丢包」作为自变量的真实取值。
+    #
+    # 单变量设计：
+    #   udp_loss0 → udp_loss1 → udp_loss3：只改丢包率，其余全同（含同一源、同一中继）；
+    #   udp_loss3_konvid1500：只改源码率，用来回答「同样 3% 丢包下换低码率档是否真的更抗丢包」。
+    #   udp_direct：不经中继的 UDP 直连，用来证明中继本身没有引入额外劣化（对照中继开销）。
+    "udp_loss0_konvid3000": {
+        "delay_ms": 0, "jitter_ms": 0, "rate_kbps": 0, "transport": "udp", "loss_pct": 0.0,
+        "src": "src_konvid_1080p30_3000k.mp4",
+        "note": "UDP 传输经中继但不丢包（loss 档的基线：中继开销与 UDP 传输的影响都在里面）",
+    },
+    "udp_loss1_konvid3000": {
+        "delay_ms": 0, "jitter_ms": 0, "rate_kbps": 0, "transport": "udp", "loss_pct": 1.0,
+        "src": "src_konvid_1080p30_3000k.mp4",
+        "note": "UDP 传输 + RTP 1% 均匀独立丢包（3000kbps 源）",
+    },
+    "udp_loss3_konvid3000": {
+        "delay_ms": 0, "jitter_ms": 0, "rate_kbps": 0, "transport": "udp", "loss_pct": 3.0,
+        "src": "src_konvid_1080p30_3000k.mp4",
+        "note": "UDP 传输 + RTP 3% 均匀独立丢包（3000kbps 源）",
+    },
+    "udp_loss3_konvid1500": {
+        "delay_ms": 0, "jitter_ms": 0, "rate_kbps": 0, "transport": "udp", "loss_pct": 3.0,
+        "src": "src_konvid_1080p30_1500k.mp4",
+        "note": "UDP 传输 + RTP 3% 丢包，改换 1500kbps 源（P1 阶梯 1500k 档），验证低码率抗丢包",
+    },
+    "udp_direct_konvid3000": {
+        "delay_ms": 0, "jitter_ms": 0, "rate_kbps": 0, "transport": "udp", "loss_pct": 0.0,
+        "src": "src_konvid_1080p30_3000k.mp4", "no_relay": True,
+        "note": "UDP 直连 MediaMTX（不经中继），用于核验中继自身开销，不与丢包档混算",
+    },
 }
+
+
+def profile_transport(profile: str) -> str:
+    """该档位的 RTSP 传输方式，缺省 tcp（保持 v0.1~v0.5 全部历史口径不变）。"""
+    return PROFILES[profile].get("transport", "tcp")
+
+
+def profile_loss_pct(profile: str) -> float:
+    """该档位声明要施加的 RTP 丢包率（%）；tcp 档一律 0。"""
+    return float(PROFILES[profile].get("loss_pct", 0.0))
 
 
 def source_media(profile: str) -> Path:
@@ -83,7 +133,14 @@ def source_media(profile: str) -> Path:
 
 
 def profile_url(profile: str) -> str:
-    port = RTSP_PORT if profile == "normal" else PROXY_PORT
+    """
+    客户端拉流地址：normal 与 no_relay 档直连 MediaMTX(8554)，其余档连劣化组件入口(8555)。
+    no_relay 必须直连——否则会连到没人监听的 8555，客户端立即退出，
+    跑出来的「失败」全是自己配错了端口，不是网络行为。
+    """
+    cfg = PROFILES[profile]
+    direct = profile == "normal" or cfg.get("no_relay", False)
+    port = RTSP_PORT if direct else PROXY_PORT
     return f"rtsp://127.0.0.1:{port}{RTSP_PATH}"
 
 
@@ -216,7 +273,7 @@ def write_frame_trace(path: Path, rows) -> None:
 
 
 def collect_client(duration_s: float, log_path: Path, url: str,
-                   trace_path: Path | None = None) -> dict:
+                   trace_path: Path | None = None, transport: str = "tcp") -> dict:
     """
     客户端采集：只用 PyAV 显式区分四类时间点。
       t0  : 采集函数进入（客户端启动）
@@ -261,10 +318,20 @@ def collect_client(duration_s: float, log_path: Path, url: str,
     container = None
     stream = None
 
+    # 传输方式显式声明并写进 metrics：同一份报告里 tcp/udp 数据必须可区分，
+    # 否则「丢包导致体验下降」的归因会被传输方式本身混淆。
+    av_options = {"rtsp_transport": transport, "fflags": "nobuffer"}
+    if transport == "tcp":
+        av_options["stimeout"] = "20000000"     # 仅 TCP 有连接/读超时语义
+    else:
+        # UDP 无 stimeout；用 max_delay 作为 reorder/jitter 容忍窗口（ffmpeg 默认 0.5s，此处显式写明）
+        av_options["max_delay"] = "500000"
+    metrics["rtsp_transport"] = transport
+
     try:
         container = av.open(
             url,
-            options={"rtsp_transport": "tcp", "stimeout": "20000000", "fflags": "nobuffer"},
+            options=av_options,
             timeout=(20.0, 20.0),
         )
         metrics["connect_ok"] = True
@@ -385,6 +452,9 @@ def run_once(profile: str, seq: int, client_duration_s: float, batch: str = "adh
     prof = PROFILES[profile]
     src_file = source_media(profile)
     url = profile_url(profile)
+    transport = profile_transport(profile)
+    loss_pct = profile_loss_pct(profile)
+    relay_seed = RELAY_SEED + (seq - 1)   # 每次重复独立丢包序列，避免假样本量
     result = {"exp_id": exp_id, "profile": profile, "seq": seq, "client_url": url}
     proxy_stats_file = exp_dir / "proxy_stats.json"
 
@@ -396,17 +466,34 @@ def run_once(profile: str, seq: int, client_duration_s: float, batch: str = "adh
         )
         result["server_ready_ms"] = round(wait_port("127.0.0.1", RTSP_PORT), 2)
 
-        # 2) 非同条件时启动劣化代理（客户端侧唯一变量）
-        if profile != "normal":
-            proxy = subprocess.Popen(
-                [sys.executable, str(NETEM_PROXY),
-                 "--listen", str(PROXY_PORT), "--upstream", str(RTSP_PORT),
-                 "--delay-ms", str(prof["delay_ms"]),
-                 "--jitter-ms", str(prof["jitter_ms"]),
-                 "--rate-kbps", str(prof["rate_kbps"]),
-                 "--stats-file", str(proxy_stats_file)],
-                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-            )
+        # 2) 非同条件时启动劣化组件（客户端侧唯一变量）
+        #    TCP 档 → netem_proxy（延迟/抖动/限速，无丢包能力）
+        #    UDP 档 → rtsp_udp_relay（RTSP 应用层代理 + RTP 中继，可真实丢包）
+        #    两者的 listen 端口相同，客户端 URL 不变，避免"换了端口"混进结论。
+        if profile != "normal" and not prof.get("no_relay"):
+            if transport == "udp":
+                relay_cmd = [sys.executable, str(RTSP_RELAY),
+                             "--listen", str(RELAY_PORT), "--upstream", str(RTSP_PORT),
+                             "--loss-pct", str(loss_pct), "--seed", str(relay_seed),
+                             "--stats-file", str(proxy_stats_file)]
+                if prof["delay_ms"] or prof["jitter_ms"] or prof["rate_kbps"]:
+                    # 预留：UDP 中继本身不实现延迟/限速，混用会被如实记录为未生效
+                    result["relay_unsupported_params"] = {
+                        "delay_ms": prof["delay_ms"], "jitter_ms": prof["jitter_ms"],
+                        "rate_kbps": prof["rate_kbps"],
+                    }
+                proxy = subprocess.Popen(relay_cmd, stdout=subprocess.DEVNULL,
+                                         stderr=subprocess.DEVNULL)
+            else:
+                proxy = subprocess.Popen(
+                    [sys.executable, str(NETEM_PROXY),
+                     "--listen", str(PROXY_PORT), "--upstream", str(RTSP_PORT),
+                     "--delay-ms", str(prof["delay_ms"]),
+                     "--jitter-ms", str(prof["jitter_ms"]),
+                     "--rate-kbps", str(prof["rate_kbps"]),
+                     "--stats-file", str(proxy_stats_file)],
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                )
             result["proxy_ready_ms"] = round(wait_port("127.0.0.1", PROXY_PORT), 2)
 
         # 3) 推流（-re 实时、-stream_loop 保证客户端采集期间流不断；推流侧始终直连服务端）
@@ -429,9 +516,10 @@ def run_once(profile: str, seq: int, client_duration_s: float, batch: str = "adh
         result["client_start_offset_ms"] = round((time.perf_counter() - t_ready) * 1000, 2)
         result["warmup_s"] = warmup_s
 
-        # 4) 客户端采集
+        # 4) 客户端采集（transport 由档位决定；udp 档才有丢包可谈）
         result["client"] = collect_client(client_duration_s, exp_dir / "client.log", url,
-                                          trace_path=exp_dir / "frames.csv")
+                                          trace_path=exp_dir / "frames.csv",
+                                          transport=transport)
 
     finally:
         for proc in (proxy, publisher, server):
@@ -456,7 +544,11 @@ def run_once(profile: str, seq: int, client_duration_s: float, batch: str = "adh
     result["media"] = media_fingerprint(src_file)
     result["config"] = {
         "protocol": "RTSP",
-        "transport": "tcp",
+        "transport": transport,
+        "transport_scope": "客户端拉流传输方式；推流侧始终 rtsp/tcp（推流侧不是被测对象）",
+        "loss_pct_configured": loss_pct,
+        "loss_supported": transport == "udp",
+        "relay_seed": relay_seed if transport == "udp" and not prof.get("no_relay") else None,
         "client_url": url,
         "publish_url": f"rtsp://127.0.0.1:{RTSP_PORT}{RTSP_PATH}",
         "publish_mode": "ffmpeg -re -stream_loop -1 -c copy",
@@ -464,7 +556,8 @@ def run_once(profile: str, seq: int, client_duration_s: float, batch: str = "adh
         "client_duration_s": client_duration_s,
         "mediamtx_config": str(MTX_CFG),
         "network_profile": profile,
-        "network_applied": {k: prof[k] for k in ("delay_ms", "jitter_ms", "rate_kbps")},
+        "network_applied": {"delay_ms": prof["delay_ms"], "jitter_ms": prof["jitter_ms"],
+                            "rate_kbps": prof["rate_kbps"], "loss_pct": loss_pct},
         "network_note": prof["note"],
         "network_observed": observed,
     }
@@ -488,9 +581,14 @@ def append_index(result: dict, exp_dir: Path, index_csv: Path) -> None:
               # v0.4 新增：逐帧轨迹行数，0 表示该次实验没有轨迹（缓冲类指标不可推算）
               "frame_trace_rows",
               # v0.5 新增：本次实际推流的源文件，跨项目对照（P1 码率阶梯）时按它分组
-              "source_media"]
+              "source_media",
+              # v0.6 新增：传输方式、配置丢包率、中继实测丢包（只有 udp 档有真实丢包）
+              "transport", "loss_pct_configured", "relay_rtp_recv", "relay_rtp_dropped",
+              "relay_effective_loss_pct"]
     client = result.get("client", {})
     server_side = result.get("server_side", {})
+    config = result.get("config", {})
+    relay_totals = (config.get("network_observed") or {}).get("totals") or {}
     row = {
         "exp_id": result["exp_id"],
         "profile": result["profile"],
@@ -512,6 +610,12 @@ def append_index(result: dict, exp_dir: Path, index_csv: Path) -> None:
         "publisher_ready_mode": (result.get("publisher_ready") or {}).get("mode"),
         "frame_trace_rows": (client.get("frame_trace") or {}).get("rows"),
         "source_media": (result.get("media") or {}).get("filename"),
+        "transport": config.get("transport"),
+        "loss_pct_configured": config.get("loss_pct_configured"),
+        # 中继实测：配置值不等于生效值，报告里必须引用这一列而不是配置值
+        "relay_rtp_recv": relay_totals.get("rtp_recv_packets"),
+        "relay_rtp_dropped": relay_totals.get("rtp_dropped_packets"),
+        "relay_effective_loss_pct": relay_totals.get("effective_loss_pct"),
     }
     new_file = not index_csv.exists()
     with open(index_csv, "a", newline="", encoding="utf-8-sig") as f:

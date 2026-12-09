@@ -1,0 +1,20 @@
+2026/12/09 01:10:17 INF MediaMTX v1.22.1, windows, amd64
+2026/12/09 01:10:17 INF configuration loaded from D:\proj\7.实习项目\1.项目\2.StreamQoELab\config\mediamtx.yml
+2026/12/09 01:10:17 INF [RTSP] started with listeners on :8554 (TCP/RTSP)
+2026/12/09 01:10:17 INF [MoQ] started with listeners on :8892 (TCP/HTTP2), :8892 (UDP/HTTP3), :8893 (UDP/QUIC)
+2026/12/09 01:10:17 INF [RTSP] [conn 127.0.0.1:55149] opened
+2026/12/09 01:10:17 INF [RTSP] [conn 127.0.0.1:55149] closed: EOF
+2026/12/09 01:10:18 INF [RTSP] [conn 127.0.0.1:55154] opened
+2026/12/09 01:10:18 INF [RTSP] [conn 127.0.0.1:55154] closed: EOF
+2026/12/09 01:10:18 INF [RTSP] [conn 127.0.0.1:55155] opened
+2026/12/09 01:10:18 INF [RTSP] [session cb00e360] created by 127.0.0.1:55155
+2026/12/09 01:10:18 INF [path live] stream is available and online, 1 track (H264)
+2026/12/09 01:10:18 INF [RTSP] [session cb00e360] is publishing to path 'live'
+2026/12/09 01:10:18 INF [path live] RTP packets are too big (1472 > 1452), remuxing them into smaller ones
+2026/12/09 01:10:20 INF [RTSP] [conn 127.0.0.1:55157] opened
+2026/12/09 01:10:21 INF [RTSP] [session 6a5b4dcb] created by 127.0.0.1:55157
+2026/12/09 01:10:21 INF [RTSP] [session 6a5b4dcb] is reading from path 'live', with TCP, 1 track (H264)
+2026/12/09 01:10:40 INF [RTSP] [conn 127.0.0.1:55157] closed: read tcp 127.0.0.1:8554->127.0.0.1:55157: wsarecv: An existing connection was forcibly closed by the remote host.
+2026/12/09 01:10:40 INF [RTSP] [session 6a5b4dcb] destroyed: not in use
+2026/12/09 01:10:40 INF [RTSP] [conn 127.0.0.1:55155] closed: read tcp 127.0.0.1:8554->127.0.0.1:55155: wsarecv: An existing connection was forcibly closed by the remote host.
+2026/12/09 01:10:40 INF [RTSP] [session cb00e360] destroyed: not in use

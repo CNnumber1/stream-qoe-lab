@@ -1,0 +1,25 @@
+2026/12/08 02:21:46 INF MediaMTX v1.22.1, windows, amd64
+2026/12/08 02:21:46 INF configuration loaded from D:\proj\7.实习项目\1.项目\2.StreamQoELab\config\mediamtx.yml
+2026/12/08 02:21:46 INF [RTSP] started with listeners on :8554 (TCP/RTSP)
+2026/12/08 02:21:46 INF [MoQ] started with listeners on :8892 (TCP/HTTP2), :8892 (UDP/HTTP3), :8893 (UDP/QUIC)
+2026/12/08 02:21:47 INF [RTSP] [conn 127.0.0.1:61612] opened
+2026/12/08 02:21:47 INF [RTSP] [conn 127.0.0.1:61612] closed: EOF
+2026/12/08 02:21:47 INF [RTSP] [conn 127.0.0.1:61618] opened
+2026/12/08 02:21:47 INF [RTSP] [conn 127.0.0.1:61618] closed: EOF
+2026/12/08 02:21:48 INF [RTSP] [conn 127.0.0.1:61619] opened
+2026/12/08 02:21:48 INF [RTSP] [session e3fdec11] created by 127.0.0.1:61619
+2026/12/08 02:21:48 INF [path live] stream is available and online, 1 track (H264)
+2026/12/08 02:21:48 INF [RTSP] [session e3fdec11] is publishing to path 'live'
+2026/12/08 02:21:48 INF [path live] RTP packets are too big (1472 > 1452), remuxing them into smaller ones
+2026/12/08 02:21:49 INF [RTSP] [conn 127.0.0.1:61622] opened
+2026/12/08 02:21:49 INF [RTSP] [session 0b3f80e4] created by 127.0.0.1:61622
+2026/12/08 02:21:49 INF [RTSP] [session 0b3f80e4] is reading from path 'live', with TCP, 1 track (H264)
+2026/12/08 02:22:05 WAR [RTSP] [session 0b3f80e4] reader is too slow, discarding 28 frames
+2026/12/08 02:22:06 WAR [RTSP] [session 0b3f80e4] reader is too slow, discarding 25 frames
+2026/12/08 02:22:07 WAR [RTSP] [session 0b3f80e4] reader is too slow, discarding 131 frames
+2026/12/08 02:22:08 WAR [RTSP] [session 0b3f80e4] reader is too slow, discarding 145 frames
+2026/12/08 02:22:09 WAR [RTSP] [session 0b3f80e4] reader is too slow, discarding 18 frames
+2026/12/08 02:22:09 INF [RTSP] [session 0b3f80e4] destroyed: torn down by 127.0.0.1:61622
+2026/12/08 02:22:09 INF [RTSP] [conn 127.0.0.1:61622] closed: read tcp 127.0.0.1:8554->127.0.0.1:61622: wsarecv: An existing connection was forcibly closed by the remote host.
+2026/12/08 02:22:10 INF [RTSP] [conn 127.0.0.1:61619] closed: read tcp 127.0.0.1:8554->127.0.0.1:61619: wsarecv: An existing connection was forcibly closed by the remote host.
+2026/12/08 02:22:10 INF [RTSP] [session e3fdec11] destroyed: not in use

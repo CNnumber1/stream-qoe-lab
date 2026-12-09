@@ -1,0 +1,3 @@
+[exp_20261209T005452_normal_01] status=ok first_packet=811.21ms first_decode=1799.43ms frames=197
+
+完成 1 次，成功 1 次，index: D:\proj\7.实习项目\1.项目\2.StreamQoELab\experiments\smoke_v03\index.csv

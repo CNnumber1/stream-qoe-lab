@@ -1,0 +1,7 @@
+﻿exp_id,profile,seq,first_packet_ms,first_decode_ms,seg_session_setup_ms,seg_connect_to_packet_ms,seg_packet_to_frame_ms,frames_decoded,nominal_frames,delivery_ratio,steady_fps,source_bytes,duration_s,collector_version,frames_flushed,window_fps,server_discard_frames,client_start_offset_ms
+exp_20261209T005620_normal_01,normal,1,815.15,1660.11,787.12,28.03,844.96,204,240.0,0.85,32.18,,8.0,v0.3,2,31.897,0,2000.5
+exp_20261209T005631_normal_02,normal,2,823.91,1639.56,779.17,44.74,815.65,204,240.0,0.85,32.07,,8.0,v0.3,2,31.751,0,2002.33
+exp_20261209T005642_normal_03,normal,3,828.43,1665.01,799.13,29.3,836.58,203,240.0,0.8458,32.04,,8.0,v0.3,2,31.828,0,2000.73
+exp_20261209T005653_normal_04,normal,4,843.8,1652.18,813.7,30.1,808.38,204,240.0,0.85,32.14,,8.0,v0.3,2,31.859,0,2000.36
+exp_20261209T005704_normal_05,normal,5,822.76,1643.07,791.31,31.45,820.31,204,240.0,0.85,32.09,,8.0,v0.3,2,31.817,0,2000.62
+exp_20261209T005715_normal_06,normal,6,827.21,1644.27,796.97,30.24,817.06,203,240.0,0.8458,31.94,,8.0,v0.3,2,31.72,0,2000.79

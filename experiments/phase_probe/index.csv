@@ -1,0 +1,7 @@
+﻿exp_id,profile,seq,status,server_ready_ms,t0_to_first_packet_ms,t0_to_first_decoded_frame_ms,frames_decoded,decode_errors,finished_at,dir,collector_version,frames_flushed,frames_total,window_fps,server_discard_frames,server_rtp_remux,publisher_ready_mode
+exp_20261209T005620_normal_01,normal,1,ok,566.9,815.15,1660.11,202,0,2026-12-09T00:56:31,D:\proj\7.实习项目\1.项目\2.StreamQoELab\experiments\phase_probe\exp_20261209T005620_normal_01,v0.3,2,204,31.897,0,True,log_event
+exp_20261209T005631_normal_02,normal,2,ok,564.21,823.91,1639.56,202,0,2026-12-09T00:56:42,D:\proj\7.实习项目\1.项目\2.StreamQoELab\experiments\phase_probe\exp_20261209T005631_normal_02,v0.3,2,204,31.751,0,True,log_event
+exp_20261209T005642_normal_03,normal,3,ok,574.25,828.43,1665.01,201,0,2026-12-09T00:56:53,D:\proj\7.实习项目\1.项目\2.StreamQoELab\experiments\phase_probe\exp_20261209T005642_normal_03,v0.3,2,203,31.828,0,True,log_event
+exp_20261209T005653_normal_04,normal,4,ok,556.03,843.8,1652.18,202,0,2026-12-09T00:57:04,D:\proj\7.实习项目\1.项目\2.StreamQoELab\experiments\phase_probe\exp_20261209T005653_normal_04,v0.3,2,204,31.859,0,True,log_event
+exp_20261209T005704_normal_05,normal,5,ok,552.96,822.76,1643.07,202,0,2026-12-09T00:57:15,D:\proj\7.实习项目\1.项目\2.StreamQoELab\experiments\phase_probe\exp_20261209T005704_normal_05,v0.3,2,204,31.817,0,True,log_event
+exp_20261209T005715_normal_06,normal,6,ok,554.61,827.21,1644.27,201,0,2026-12-09T00:57:26,D:\proj\7.实习项目\1.项目\2.StreamQoELab\experiments\phase_probe\exp_20261209T005715_normal_06,v0.3,2,203,31.72,0,True,log_event

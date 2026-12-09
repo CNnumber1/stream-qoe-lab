@@ -1,0 +1,3 @@
+[exp_20261209T005559_rate_2000_01] status=ok first_packet=1613.52ms first_decode=3236.7ms frames=77 (flushed=2) window_fps=15.827 server_discard=817 ready=log_event
+
+完成 1 次，成功 1 次，index: D:\proj\7.实习项目\1.项目\2.StreamQoELab\experiments\smoke_v03b\index.csv

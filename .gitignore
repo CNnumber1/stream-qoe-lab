@@ -1,0 +1,26 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# ---- 第三方二进制与安装包 ----
+# MediaMTX / RawCap / Npcap 体积大且需要用户按 LICENSE 自行下载，不入库；
+# 版本与校验信息记录在 tools/ 下各安装说明与 docs/REPRODUCE.md。
+tools/mediamtx/
+tools/rawcap/
+tools/installers/
+tools/*.zip
+tools/*.exe
+
+# ---- 素材与可重建合成源 ----
+# 源流可由 ffmpeg lavfi 重建，sha256/size 记录在 media/manifest.json，
+# 因此体积大的 mp4 不入库；重建命令见 media/manifest.json 的 source 字段。
+media/*.mp4
+experiments/_verify/
+
+# ---- 抓包 ----
+# Windows 回环抓包在 Npcap 下被阻塞，reports/pcap/ 只有 200 字节的失败证据，
+# 结论记录在 docs/VERIFICATION_v0.3.md，pcap 本体不入库。
+reports/pcap/
+*.pcapng

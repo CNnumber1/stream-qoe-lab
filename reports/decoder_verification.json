@@ -1,0 +1,58 @@
+[
+  {
+    "case": "synth_600f_30fps_nobf.mp4",
+    "declared_frames": 600,
+    "ground_truth_ffprobe": 600,
+    "has_b_frames": 0,
+    "path_A_v02_no_flush": {
+      "frames": 600,
+      "packets": 601
+    },
+    "path_B_v03_with_flush": {
+      "frames": 600,
+      "flushed": 0,
+      "total": 600,
+      "packets": 601
+    },
+    "path_C_full_decode": {
+      "frames": 600
+    },
+    "path_D_ffprobe": {
+      "frames": 600,
+      "has_b_frames": 0,
+      "r_frame_rate": "30/1"
+    },
+    "delta_A_vs_truth": 0,
+    "delta_B_vs_truth": 0,
+    "verdict": "PASS: v0.3 与独立工具一致",
+    "note": "该源上 v0.2 未出现丢帧"
+  },
+  {
+    "case": "synth_100f_25fps_bf2.mp4",
+    "declared_frames": 100,
+    "ground_truth_ffprobe": 100,
+    "has_b_frames": 2,
+    "path_A_v02_no_flush": {
+      "frames": 98,
+      "packets": 101
+    },
+    "path_B_v03_with_flush": {
+      "frames": 98,
+      "flushed": 2,
+      "total": 100,
+      "packets": 101
+    },
+    "path_C_full_decode": {
+      "frames": 100
+    },
+    "path_D_ffprobe": {
+      "frames": 100,
+      "has_b_frames": 2,
+      "r_frame_rate": "25/1"
+    },
+    "delta_A_vs_truth": -2,
+    "delta_B_vs_truth": 0,
+    "verdict": "PASS: v0.3 与独立工具一致",
+    "note": "v0.2 少计 2 帧（2.00%），与源 B 帧数 2 的关系需结合 packet 序列解读"
+  }
+]

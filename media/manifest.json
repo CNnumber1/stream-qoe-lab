@@ -1,0 +1,13 @@
+{
+  "file": "src_1080p30_10s.mp4",
+  "size_bytes": 5077914,
+  "sha256": "65a4f79ae3b725218856d112cbd36415159c169e8f9537cc01ff8efcbc53f1b1",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "duration_s": 10,
+  "codec": "libx264",
+  "pix_fmt": "yuv420p",
+  "gop": 30,
+  "source": "ffmpeg lavfi testsrc2 (synthetic, reproducible)"
+}

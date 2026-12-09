@@ -1,0 +1,4 @@
+﻿exp_id,profile,seq,status,server_ready_ms,t0_to_first_packet_ms,t0_to_first_decoded_frame_ms,frames_decoded,decode_errors,finished_at,dir,collector_version,frames_flushed,frames_total,window_fps,server_discard_frames,server_rtp_remux,publisher_ready_mode
+exp_20261209T005536_normal_01,normal,1,ok,554.64,813.19,1641.66,202,0,2026-12-09T00:55:47,D:\proj\7.实习项目\1.项目\2.StreamQoELab\experiments\smoke_v03b\exp_20261209T005536_normal_01,v0.3,2,204,31.831,0,True,log_event
+exp_20261209T005547_normal_02,normal,2,ok,562.83,801.93,1656.29,201,0,2026-12-09T00:55:58,D:\proj\7.实习项目\1.项目\2.StreamQoELab\experiments\smoke_v03b\exp_20261209T005547_normal_02,v0.3,2,203,31.788,0,True,log_event
+exp_20261209T005559_rate_2000_01,rate_2000,1,ok,554.75,1613.52,3236.7,75,0,2026-12-09T00:56:10,D:\proj\7.实习项目\1.项目\2.StreamQoELab\experiments\smoke_v03b\exp_20261209T005559_rate_2000_01,v0.3,2,77,15.827,817,True,log_event

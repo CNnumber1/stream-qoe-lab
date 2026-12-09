@@ -1,0 +1,81 @@
+{
+  "exp_id": "exp_20261209T010602_normal_04",
+  "profile": "normal",
+  "seq": 4,
+  "client_url": "rtsp://127.0.0.1:8554/live",
+  "server_ready_ms": 571.62,
+  "publisher_ready": {
+    "mode": "log_event",
+    "ready_ms": 7.39
+  },
+  "client_start_offset_ms": 2000.35,
+  "warmup_s": 2.0,
+  "client": {
+    "collector_version": "v0.3",
+    "event_definitions": {
+      "t0_client_launch": "采集函数进入时间（perf_counter 基准）",
+      "t1_first_packet": "首个 AVPacket 从容器 demux 出来的时间",
+      "t2_first_decoded_frame": "首个 AVPacket decode() 返回帧的时间",
+      "t3_last_decoded_frame": "窗口内最后一个 decode() 返回帧的时间",
+      "window_fps": "frames_decoded / (t3 - t2)，客户端解码侧窗口内实测帧率",
+      "note": "t2 是客户端解码首帧，不等于用户可见首帧；用户可见首帧需要显示侧证据，v0.3 仍未测量"
+    },
+    "connect_ok": true,
+    "t0_to_connect_ms": 789.14,
+    "codec": "h264",
+    "resolution": "1920x1080",
+    "packets": 589,
+    "empty_packets": 0,
+    "frames_decoded": 563,
+    "frames_flushed": 2,
+    "frames_total": 565,
+    "decode_errors": 0,
+    "first_frame_pts_s": 1.6333333333333333,
+    "t0_to_first_packet_ms": 819.77,
+    "t0_to_first_decoded_frame_ms": 1644.3,
+    "t1_to_t2_ms": 824.53,
+    "measurement_window_s": 18.3634,
+    "window_fps": 30.713,
+    "status": "ok"
+  },
+  "env": {
+    "os": "Windows-10-10.0.26300-SP0",
+    "python": "3.11.8",
+    "pyav": "18.1.1",
+    "ffmpeg": "ffmpeg version 2025-05-15-git-12b853530a-essentials_build-www.gyan.dev Copyright (c) 2000-2025 the FFmpeg developers",
+    "mediamtx": "v1.22.1",
+    "cpu_count": 16
+  },
+  "media": {
+    "path": "D:\\proj\\7.实习项目\\1.项目\\2.StreamQoELab\\media\\src_1080p30_10s.mp4",
+    "size_bytes": 5077914,
+    "sha256": "65a4f79ae3b725218856d112cbd36415159c169e8f9537cc01ff8efcbc53f1b1"
+  },
+  "config": {
+    "protocol": "RTSP",
+    "transport": "tcp",
+    "client_url": "rtsp://127.0.0.1:8554/live",
+    "publish_url": "rtsp://127.0.0.1:8554/live",
+    "publish_mode": "ffmpeg -re -stream_loop -1 -c copy",
+    "client_duration_s": 20.0,
+    "mediamtx_config": "D:\\proj\\7.实习项目\\1.项目\\2.StreamQoELab\\config\\mediamtx.yml",
+    "network_profile": "normal",
+    "network_applied": {
+      "delay_ms": 0,
+      "jitter_ms": 0,
+      "rate_kbps": 0
+    },
+    "network_note": "直连，无人工劣化",
+    "network_observed": {}
+  },
+  "server_side": {
+    "stream_online": true,
+    "rtp_remux_to_smaller_packets": true,
+    "reader_too_slow_events": 0,
+    "reader_too_slow_frames_total": 0,
+    "reader_too_slow_frames_seq": [],
+    "log_lines": 19,
+    "source": "MediaMTX v1.22.1 server log（独立于 PyAV 采集器的第三方观测）"
+  },
+  "finished_at": "2026-12-09T01:06:25"
+}

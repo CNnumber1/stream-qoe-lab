@@ -1,0 +1,38 @@
+# Stream QoE Lab - MediaMTX 实验专用配置
+# 目的：只暴露实验需要的入口，减少无关协议带来的干扰变量。
+# 版本锁定：mediamtx v1.22.1
+# 原则：实验期间统一使用 rtsp over TCP，避免 UDP 丢包归因歧义。
+
+logLevel: info
+logDestinations: [stdout]
+logFile: ""
+
+readTimeout: 10s
+writeTimeout: 10s
+writeQueueSize: 512
+
+api: no
+metrics: no
+pprof: no
+playback: no
+
+rtsp: yes
+rtspTransports: [tcp]
+rtspAddress: :8554
+rtspEncryption: "no"
+
+# 实验环境仅本机回环地址访问，不启用鉴权（生产不可照抄）
+authInternalUsers:
+  - user: any
+    permissions:
+      - action: publish
+      - action: read
+
+rtmp: no
+hls: no
+webrtc: no
+srt: no
+
+paths:
+  live:
+    source: publisher

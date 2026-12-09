@@ -1,0 +1,48 @@
+{
+  "exp_id": "exp_20261208T012945_normal_03",
+  "profile": "normal",
+  "seq": 3,
+  "server_ready_ms": 561.87,
+  "client": {
+    "event_definitions": {
+      "t0_client_launch": "采集函数进入时间（perf_counter 基准）",
+      "t1_first_packet": "首个 AVPacket 从容器 demux 出来的时间",
+      "t2_first_decoded_frame": "首个 AVPacket decode() 返回帧的时间",
+      "note": "t2 是客户端解码首帧，不等于用户可见首帧；用户可见首帧需要显示侧证据，v0.1 未测量"
+    },
+    "connect_ok": true,
+    "t0_to_connect_ms": 795.46,
+    "packets": 227,
+    "frames_decoded": 221,
+    "decode_errors": 0,
+    "first_frame_pts_s": 0.9666666666666667,
+    "t0_to_first_packet_ms": 824.35,
+    "t0_to_first_decoded_frame_ms": 1020.36,
+    "t1_to_t2_ms": 196.01,
+    "status": "ok"
+  },
+  "env": {
+    "os": "Windows-10-10.0.26300-SP0",
+    "python": "3.11.8",
+    "pyav": "18.1.1",
+    "ffmpeg": "ffmpeg version 2025-05-15-git-12b853530a-essentials_build-www.gyan.dev Copyright (c) 2000-2025 the FFmpeg developers",
+    "mediamtx": "v1.22.1",
+    "cpu_count": 16
+  },
+  "media": {
+    "path": "D:\\proj\\7.实习项目\\1.项目\\2.StreamQoELab\\media\\src_1080p30_10s.mp4",
+    "size_bytes": 5077914,
+    "sha256": "65a4f79ae3b725218856d112cbd36415159c169e8f9537cc01ff8efcbc53f1b1"
+  },
+  "config": {
+    "protocol": "RTSP",
+    "transport": "tcp",
+    "url": "rtsp://127.0.0.1:8554/live",
+    "publish_mode": "ffmpeg -re -stream_loop -1 -c copy",
+    "client_duration_s": 8.0,
+    "mediamtx_config": "D:\\proj\\7.实习项目\\1.项目\\2.StreamQoELab\\config\\mediamtx.yml",
+    "network_profile": "normal",
+    "network_applied": {}
+  },
+  "finished_at": "2026-12-08T01:29:56"
+}

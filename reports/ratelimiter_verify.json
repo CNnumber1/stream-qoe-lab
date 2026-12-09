@@ -1,0 +1,41 @@
+{
+  "cases": [
+    {
+      "label": "rate_2000",
+      "target_kbps": 2000.0,
+      "actual_kbps": 2034.0,
+      "steady_kbps": 2000.0,
+      "error_pct": 1.7,
+      "bytes": 1271250,
+      "elapsed_s": 5.0,
+      "samples": 45,
+      "sample_kbps_min": 1999.9,
+      "sample_kbps_max": 3559.6
+    },
+    {
+      "label": "rate_3500",
+      "target_kbps": 3500.0,
+      "actual_kbps": 3565.1,
+      "steady_kbps": 3500.0,
+      "error_pct": 1.86,
+      "bytes": 2228187,
+      "elapsed_s": 5.0,
+      "samples": 45,
+      "sample_kbps_min": 3500.0,
+      "sample_kbps_max": 6459.1
+    },
+    {
+      "label": "unlimited",
+      "target_kbps": 0.0,
+      "actual_kbps": 5382183.3,
+      "steady_kbps": 5387755.6,
+      "error_pct": null,
+      "bytes": 3363864576,
+      "elapsed_s": 5.0,
+      "samples": 45,
+      "sample_kbps_min": 3843984.3,
+      "sample_kbps_max": 5731421.1
+    }
+  ],
+  "seconds": 5.0
+}

@@ -1,0 +1,2 @@
+﻿exp_id,profile,seq,status,server_ready_ms,t0_to_first_packet_ms,t0_to_first_decoded_frame_ms,frames_decoded,decode_errors,finished_at,dir
+exp_20261208T033358_normal_01,normal,1,ok,583.51,827.88,1095.47,581,0,2026-12-08T03:34:21,D:\proj\7.实习项目\1.项目\2.StreamQoELab\experiments\pcap01\exp_20261208T033358_normal_01

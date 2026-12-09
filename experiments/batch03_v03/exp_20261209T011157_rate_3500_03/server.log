@@ -1,0 +1,24 @@
+2026/12/09 01:11:57 INF MediaMTX v1.22.1, windows, amd64
+2026/12/09 01:11:57 INF configuration loaded from D:\proj\7.实习项目\1.项目\2.StreamQoELab\config\mediamtx.yml
+2026/12/09 01:11:57 INF [RTSP] started with listeners on :8554 (TCP/RTSP)
+2026/12/09 01:11:57 INF [MoQ] started with listeners on :8892 (TCP/HTTP2), :8892 (UDP/HTTP3), :8893 (UDP/QUIC)
+2026/12/09 01:11:58 INF [RTSP] [conn 127.0.0.1:55259] opened
+2026/12/09 01:11:58 INF [RTSP] [conn 127.0.0.1:55259] closed: EOF
+2026/12/09 01:11:59 INF [RTSP] [conn 127.0.0.1:55264] opened
+2026/12/09 01:11:59 INF [RTSP] [conn 127.0.0.1:55264] closed: EOF
+2026/12/09 01:11:59 INF [RTSP] [conn 127.0.0.1:55265] opened
+2026/12/09 01:11:59 INF [RTSP] [session 47ec7d76] created by 127.0.0.1:55265
+2026/12/09 01:11:59 INF [path live] stream is available and online, 1 track (H264)
+2026/12/09 01:11:59 INF [RTSP] [session 47ec7d76] is publishing to path 'live'
+2026/12/09 01:11:59 INF [path live] RTP packets are too big (1472 > 1452), remuxing them into smaller ones
+2026/12/09 01:12:01 INF [RTSP] [conn 127.0.0.1:55268] opened
+2026/12/09 01:12:01 INF [RTSP] [session e85c7385] created by 127.0.0.1:55268
+2026/12/09 01:12:01 INF [RTSP] [session e85c7385] is reading from path 'live', with TCP, 1 track (H264)
+2026/12/09 01:12:17 WAR [RTSP] [session e85c7385] reader is too slow, discarding 16 frames
+2026/12/09 01:12:18 WAR [RTSP] [session e85c7385] reader is too slow, discarding 20 frames
+2026/12/09 01:12:19 WAR [RTSP] [session e85c7385] reader is too slow, discarding 225 frames
+2026/12/09 01:12:20 WAR [RTSP] [session e85c7385] reader is too slow, discarding 43 frames
+2026/12/09 01:12:21 INF [RTSP] [session e85c7385] destroyed: torn down by 127.0.0.1:55268
+2026/12/09 01:12:21 INF [RTSP] [conn 127.0.0.1:55268] closed: read tcp 127.0.0.1:8554->127.0.0.1:55268: wsarecv: An existing connection was forcibly closed by the remote host.
+2026/12/09 01:12:21 INF [RTSP] [conn 127.0.0.1:55265] closed: read tcp 127.0.0.1:8554->127.0.0.1:55265: wsarecv: An existing connection was forcibly closed by the remote host.
+2026/12/09 01:12:21 INF [RTSP] [session 47ec7d76] destroyed: not in use

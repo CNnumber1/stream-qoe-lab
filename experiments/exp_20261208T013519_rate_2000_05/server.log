@@ -1,0 +1,28 @@
+2026/12/08 01:35:19 INF MediaMTX v1.22.1, windows, amd64
+2026/12/08 01:35:19 INF configuration loaded from D:\proj\7.实习项目\1.项目\2.StreamQoELab\config\mediamtx.yml
+2026/12/08 01:35:19 INF [RTSP] started with listeners on :8554 (TCP/RTSP)
+2026/12/08 01:35:19 INF [MoQ] started with listeners on :8892 (TCP/HTTP2), :8892 (UDP/HTTP3), :8893 (UDP/QUIC)
+2026/12/08 01:35:20 INF [RTSP] [conn 127.0.0.1:49974] opened
+2026/12/08 01:35:20 INF [RTSP] [conn 127.0.0.1:49974] closed: EOF
+2026/12/08 01:35:21 INF [RTSP] [conn 127.0.0.1:49979] opened
+2026/12/08 01:35:21 INF [RTSP] [conn 127.0.0.1:49979] closed: EOF
+2026/12/08 01:35:21 INF [RTSP] [conn 127.0.0.1:49980] opened
+2026/12/08 01:35:21 INF [RTSP] [session 990887c5] created by 127.0.0.1:49980
+2026/12/08 01:35:21 INF [path live] stream is available and online, 1 track (H264)
+2026/12/08 01:35:21 INF [RTSP] [session 990887c5] is publishing to path 'live'
+2026/12/08 01:35:21 INF [path live] RTP packets are too big (1472 > 1452), remuxing them into smaller ones
+2026/12/08 01:35:23 INF [RTSP] [conn 127.0.0.1:49985] opened
+2026/12/08 01:35:23 INF [RTSP] [session fca0180a] created by 127.0.0.1:49985
+2026/12/08 01:35:23 INF [RTSP] [session fca0180a] is reading from path 'live', with TCP, 1 track (H264)
+2026/12/08 01:35:26 WAR [RTSP] [session fca0180a] reader is too slow, discarding 159 frames
+2026/12/08 01:35:27 WAR [RTSP] [session fca0180a] reader is too slow, discarding 382 frames
+2026/12/08 01:35:28 WAR [RTSP] [session fca0180a] reader is too slow, discarding 411 frames
+2026/12/08 01:35:29 WAR [RTSP] [session fca0180a] reader is too slow, discarding 340 frames
+2026/12/08 01:35:30 WAR [RTSP] [session fca0180a] reader is too slow, discarding 366 frames
+2026/12/08 01:35:31 WAR [RTSP] [session fca0180a] reader is too slow, discarding 473 frames
+2026/12/08 01:35:32 WAR [RTSP] [session fca0180a] reader is too slow, discarding 458 frames
+2026/12/08 01:35:33 WAR [RTSP] [session fca0180a] reader is too slow, discarding 343 frames
+2026/12/08 01:35:33 INF [RTSP] [conn 127.0.0.1:49985] closed: terminated
+2026/12/08 01:35:33 INF [RTSP] [session fca0180a] destroyed: write tcp 127.0.0.1:8554->127.0.0.1:49985: wsasend: An existing connection was forcibly closed by the remote host.
+2026/12/08 01:35:33 INF [RTSP] [conn 127.0.0.1:49980] closed: read tcp 127.0.0.1:8554->127.0.0.1:49980: wsarecv: An existing connection was forcibly closed by the remote host.
+2026/12/08 01:35:33 INF [RTSP] [session 990887c5] destroyed: not in use

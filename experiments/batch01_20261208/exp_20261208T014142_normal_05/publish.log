@@ -1,0 +1,28 @@
+Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'D:\proj\7.实习项目\1.项目\2.StreamQoELab\media\src_1080p30_10s.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf62.0.102
+  Duration: 00:00:10.00, start: 0.000000, bitrate: 4062 kb/s
+  Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1920x1080 [SAR 1:1 DAR 16:9], 4059 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc62.3.101 libx264
+Stream mapping:
+  Stream #0:0 -> #0:0 (copy)
+Output #0, rtsp, to 'rtsp://127.0.0.1:8554/live':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf62.0.102
+  Stream #0:0(und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1920x1080 [SAR 1:1 DAR 16:9], q=2-31, 4059 kb/s, 30 fps, 30 tbr, 90k tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc62.3.101 libx264
+Press [q] to stop, [?] for help
+[vist#0:0/h264 @ 00000185bec0be40] Resumed reading at pts -0.067 with rate 1.050 after a lag of 0.567s
+frame=   16 fps=0.0 q=-1.0 size=N/A time=00:00:00.50 bitrate=N/A speed=0.975x elapsed=0:00:00.51    frame=   33 fps= 32 q=-1.0 size=N/A time=00:00:01.00 bitrate=N/A speed=0.971x elapsed=0:00:01.02    frame=   49 fps= 32 q=-1.0 size=N/A time=00:00:01.56 bitrate=N/A speed=1.01x elapsed=0:00:01.54    frame=   65 fps= 32 q=-1.0 size=N/A time=00:00:02.10 bitrate=N/A speed=1.02x elapsed=0:00:02.06    frame=   81 fps= 31 q=-1.0 size=N/A time=00:00:02.63 bitrate=N/A speed=1.02x elapsed=0:00:02.57    frame=   98 fps= 32 q=-1.0 size=N/A time=00:00:03.20 bitrate=N/A speed=1.04x elapsed=0:00:03.09    frame=  114 fps= 32 q=-1.0 size=N/A time=00:00:03.73 bitrate=N/A speed=1.04x elapsed=0:00:03.60    frame=  130 fps= 32 q=-1.0 size=N/A time=00:00:04.26 bitrate=N/A speed=1.03x elapsed=0:00:04.12    frame=  146 fps= 31 q=-1.0 size=N/A time=00:00:04.80 bitrate=N/A speed=1.03x elapsed=0:00:04.63    frame=  163 fps= 32 q=-1.0 size=N/A time=00:00:05.36 bitrate=N/A speed=1.04x elapsed=0:00:05.15    frame=  178 fps= 31 q=-1.0 size=N/A time=00:00:05.86 bitrate=N/A speed=1.03x elapsed=0:00:05.66    frame=  195 fps= 32 q=-1.0 size=N/A time=00:00:06.43 bitrate=N/A speed=1.04x elapsed=0:00:06.18    frame=  211 fps= 31 q=-1.0 size=N/A time=00:00:06.96 bitrate=N/A speed=1.04x elapsed=0:00:06.70    frame=  227 fps= 31 q=-1.0 size=N/A time=00:00:07.50 bitrate=N/A speed=1.04x elapsed=0:00:07.21    frame=  244 fps= 32 q=-1.0 size=N/A time=00:00:08.06 bitrate=N/A speed=1.04x elapsed=0:00:07.73    frame=  260 fps= 32 q=-1.0 size=N/A time=00:00:08.60 bitrate=N/A speed=1.04x elapsed=0:00:08.24    frame=  276 fps= 31 q=-1.0 size=N/A time=00:00:09.13 bitrate=N/A speed=1.04x elapsed=0:00:08.76    frame=  292 fps= 31 q=-1.0 size=N/A time=00:00:09.66 bitrate=N/A speed=1.04x elapsed=0:00:09.28    frame=  309 fps= 32 q=-1.0 size=N/A time=00:00:10.23 bitrate=N/A speed=1.04x elapsed=0:00:09.79    frame=  325 fps= 32 q=-1.0 size=N/A time=00:00:10.76 bitrate=N/A speed=1.04x elapsed=0:00:10.31    frame=  342 fps= 32 q=-1.0 size=N/A time=00:00:11.33 bitrate=N/A speed=1.05x elapsed=0:00:10.82    frame=  358 fps= 32 q=-1.0 size=N/A time=00:00:11.83 bitrate=N/A speed=1.04x elapsed=0:00:11.34    frame=  373 fps= 31 q=-1.0 size=N/A time=00:00:12.36 bitrate=N/A speed=1.04x elapsed=0:00:11.85    frame=  388 fps= 31 q=-1.0 size=N/A time=00:00:12.86 bitrate=N/A speed=1.04x elapsed=0:00:12.37    frame=  404 fps= 31 q=-1.0 size=N/A time=00:00:13.40 bitrate=N/A speed=1.04x elapsed=0:00:12.88    frame=  419 fps= 31 q=-1.0 size=N/A time=00:00:13.90 bitrate=N/A speed=1.04x elapsed=0:00:13.40    frame=  435 fps= 31 q=-1.0 size=N/A time=00:00:14.43 bitrate=N/A speed=1.04x elapsed=0:00:13.92    frame=  450 fps= 31 q=-1.0 size=N/A time=00:00:14.93 bitrate=N/A speed=1.03x elapsed=0:00:14.43    frame=  466 fps= 31 q=-1.0 size=N/A time=00:00:15.46 bitrate=N/A speed=1.03x elapsed=0:00:14.95    frame=  481 fps= 31 q=-1.0 size=N/A time=00:00:15.96 bitrate=N/A speed=1.03x elapsed=0:00:15.46    frame=  497 fps= 31 q=-1.0 size=N/A time=00:00:16.50 bitrate=N/A speed=1.03x elapsed=0:00:15.98    frame=  512 fps= 31 q=-1.0 size=N/A time=00:00:17.00 bitrate=N/A speed=1.03x elapsed=0:00:16.49    frame=  527 fps= 31 q=-1.0 size=N/A time=00:00:17.50 bitrate=N/A speed=1.03x elapsed=0:00:17.01    frame=  543 fps= 31 q=-1.0 size=N/A time=00:00:18.03 bitrate=N/A speed=1.03x elapsed=0:00:17.52    frame=  559 fps= 31 q=-1.0 size=N/A time=00:00:18.56 bitrate=N/A speed=1.03x elapsed=0:00:18.04    frame=  574 fps= 31 q=-1.0 size=N/A time=00:00:19.06 bitrate=N/A speed=1.03x elapsed=0:00:18.56    frame=  589 fps= 31 q=-1.0 size=N/A time=00:00:19.56 bitrate=N/A speed=1.03x elapsed=0:00:19.07    frame=  605 fps= 31 q=-1.0 size=N/A time=00:00:20.10 bitrate=N/A speed=1.03x elapsed=0:00:19.59    frame=  620 fps= 31 q=-1.0 size=N/A time=00:00:20.60 bitrate=N/A speed=1.02x elapsed=0:00:20.10    frame=  636 fps= 31 q=-1.0 size=N/A time=00:00:21.13 bitrate=N/A speed=1.02x elapsed=0:00:20.62    frame=  651 fps= 31 q=-1.0 size=N/A time=00:00:21.63 bitrate=N/A speed=1.02x elapsed=0:00:21.13    frame=  667 fps= 31 q=-1.0 size=N/A time=00:00:22.16 bitrate=N/A speed=1.02x elapsed=0:00:21.65    

@@ -1,0 +1,22 @@
+2026/12/08 01:46:50 INF MediaMTX v1.22.1, windows, amd64
+2026/12/08 01:46:50 INF configuration loaded from D:\proj\7.实习项目\1.项目\2.StreamQoELab\config\mediamtx.yml
+2026/12/08 01:46:50 INF [RTSP] started with listeners on :8554 (TCP/RTSP)
+2026/12/08 01:46:50 INF [MoQ] started with listeners on :8892 (TCP/HTTP2), :8892 (UDP/HTTP3), :8893 (UDP/QUIC)
+2026/12/08 01:46:51 INF [RTSP] [conn 127.0.0.1:52739] opened
+2026/12/08 01:46:51 INF [RTSP] [conn 127.0.0.1:52739] closed: EOF
+2026/12/08 01:46:51 INF [RTSP] [conn 127.0.0.1:52746] opened
+2026/12/08 01:46:51 INF [RTSP] [conn 127.0.0.1:52746] closed: EOF
+2026/12/08 01:46:51 INF [RTSP] [conn 127.0.0.1:52747] opened
+2026/12/08 01:46:51 INF [RTSP] [session 5f65aafe] created by 127.0.0.1:52747
+2026/12/08 01:46:51 INF [path live] stream is available and online, 1 track (H264)
+2026/12/08 01:46:51 INF [RTSP] [session 5f65aafe] is publishing to path 'live'
+2026/12/08 01:46:51 INF [path live] RTP packets are too big (1472 > 1452), remuxing them into smaller ones
+2026/12/08 01:46:53 INF [RTSP] [conn 127.0.0.1:52749] opened
+2026/12/08 01:46:53 INF [RTSP] [session 9fa667b9] created by 127.0.0.1:52749
+2026/12/08 01:46:53 INF [RTSP] [session 9fa667b9] is reading from path 'live', with TCP, 1 track (H264)
+2026/12/08 01:47:11 WAR [RTSP] [session 9fa667b9] reader is too slow, discarding 66 frames
+2026/12/08 01:47:12 WAR [RTSP] [session 9fa667b9] reader is too slow, discarding 129 frames
+2026/12/08 01:47:13 INF [RTSP] [session 9fa667b9] destroyed: torn down by 127.0.0.1:52749
+2026/12/08 01:47:13 INF [RTSP] [conn 127.0.0.1:52749] closed: read tcp 127.0.0.1:8554->127.0.0.1:52749: wsarecv: An existing connection was forcibly closed by the remote host.
+2026/12/08 01:47:13 INF [RTSP] [conn 127.0.0.1:52747] closed: read tcp 127.0.0.1:8554->127.0.0.1:52747: wsarecv: An existing connection was forcibly closed by the remote host.
+2026/12/08 01:47:13 INF [RTSP] [session 5f65aafe] destroyed: not in use

@@ -1,0 +1,4 @@
+[exp_20261209T005536_normal_01] status=ok first_packet=813.19ms first_decode=1641.66ms frames=204 (flushed=2) window_fps=31.831 server_discard=0 ready=log_event
+[exp_20261209T005547_normal_02] status=ok first_packet=801.93ms first_decode=1656.29ms frames=203 (flushed=2) window_fps=31.788 server_discard=0 ready=log_event
+
+完成 2 次，成功 2 次，index: D:\proj\7.实习项目\1.项目\2.StreamQoELab\experiments\smoke_v03b\index.csv

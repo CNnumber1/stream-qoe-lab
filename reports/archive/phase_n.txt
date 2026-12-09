@@ -1,0 +1,8 @@
+[exp_20261209T005620_normal_01] status=ok first_packet=815.15ms first_decode=1660.11ms frames=204 (flushed=2) window_fps=31.897 server_discard=0 ready=log_event
+[exp_20261209T005631_normal_02] status=ok first_packet=823.91ms first_decode=1639.56ms frames=204 (flushed=2) window_fps=31.751 server_discard=0 ready=log_event
+[exp_20261209T005642_normal_03] status=ok first_packet=828.43ms first_decode=1665.01ms frames=203 (flushed=2) window_fps=31.828 server_discard=0 ready=log_event
+[exp_20261209T005653_normal_04] status=ok first_packet=843.8ms first_decode=1652.18ms frames=204 (flushed=2) window_fps=31.859 server_discard=0 ready=log_event
+[exp_20261209T005704_normal_05] status=ok first_packet=822.76ms first_decode=1643.07ms frames=204 (flushed=2) window_fps=31.817 server_discard=0 ready=log_event
+[exp_20261209T005715_normal_06] status=ok first_packet=827.21ms first_decode=1644.27ms frames=203 (flushed=2) window_fps=31.72 server_discard=0 ready=log_event
+
+完成 6 次，成功 6 次，index: D:\proj\7.实习项目\1.项目\2.StreamQoELab\experiments\phase_probe\index.csv

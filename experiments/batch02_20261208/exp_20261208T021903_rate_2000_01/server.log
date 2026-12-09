@@ -1,0 +1,34 @@
+2026/12/08 02:19:03 INF MediaMTX v1.22.1, windows, amd64
+2026/12/08 02:19:03 INF configuration loaded from D:\proj\7.实习项目\1.项目\2.StreamQoELab\config\mediamtx.yml
+2026/12/08 02:19:03 INF [RTSP] started with listeners on :8554 (TCP/RTSP)
+2026/12/08 02:19:03 INF [MoQ] started with listeners on :8892 (TCP/HTTP2), :8892 (UDP/HTTP3), :8893 (UDP/QUIC)
+2026/12/08 02:19:03 INF [RTSP] [conn 127.0.0.1:61369] opened
+2026/12/08 02:19:03 INF [RTSP] [conn 127.0.0.1:61369] closed: EOF
+2026/12/08 02:19:04 INF [RTSP] [conn 127.0.0.1:61374] opened
+2026/12/08 02:19:04 INF [RTSP] [conn 127.0.0.1:61374] closed: EOF
+2026/12/08 02:19:04 INF [RTSP] [conn 127.0.0.1:61375] opened
+2026/12/08 02:19:04 INF [RTSP] [session 5ee98e93] created by 127.0.0.1:61375
+2026/12/08 02:19:04 INF [path live] stream is available and online, 1 track (H264)
+2026/12/08 02:19:04 INF [RTSP] [session 5ee98e93] is publishing to path 'live'
+2026/12/08 02:19:04 INF [path live] RTP packets are too big (1472 > 1452), remuxing them into smaller ones
+2026/12/08 02:19:06 INF [RTSP] [conn 127.0.0.1:61380] opened
+2026/12/08 02:19:06 INF [RTSP] [session fad356f3] created by 127.0.0.1:61380
+2026/12/08 02:19:06 INF [RTSP] [session fad356f3] is reading from path 'live', with TCP, 1 track (H264)
+2026/12/08 02:19:12 WAR [RTSP] [session fad356f3] reader is too slow, discarding 144 frames
+2026/12/08 02:19:13 WAR [RTSP] [session fad356f3] reader is too slow, discarding 177 frames
+2026/12/08 02:19:14 WAR [RTSP] [session fad356f3] reader is too slow, discarding 279 frames
+2026/12/08 02:19:15 WAR [RTSP] [session fad356f3] reader is too slow, discarding 307 frames
+2026/12/08 02:19:16 WAR [RTSP] [session fad356f3] reader is too slow, discarding 170 frames
+2026/12/08 02:19:17 WAR [RTSP] [session fad356f3] reader is too slow, discarding 195 frames
+2026/12/08 02:19:18 WAR [RTSP] [session fad356f3] reader is too slow, discarding 152 frames
+2026/12/08 02:19:19 WAR [RTSP] [session fad356f3] reader is too slow, discarding 163 frames
+2026/12/08 02:19:20 WAR [RTSP] [session fad356f3] reader is too slow, discarding 187 frames
+2026/12/08 02:19:21 WAR [RTSP] [session fad356f3] reader is too slow, discarding 189 frames
+2026/12/08 02:19:22 WAR [RTSP] [session fad356f3] reader is too slow, discarding 147 frames
+2026/12/08 02:19:23 WAR [RTSP] [session fad356f3] reader is too slow, discarding 166 frames
+2026/12/08 02:19:24 WAR [RTSP] [session fad356f3] reader is too slow, discarding 272 frames
+2026/12/08 02:19:25 WAR [RTSP] [session fad356f3] reader is too slow, discarding 268 frames
+2026/12/08 02:19:26 INF [RTSP] [session fad356f3] destroyed: torn down by 127.0.0.1:61380
+2026/12/08 02:19:26 INF [RTSP] [conn 127.0.0.1:61380] closed: read tcp 127.0.0.1:8554->127.0.0.1:61380: wsarecv: An existing connection was forcibly closed by the remote host.
+2026/12/08 02:19:26 INF [RTSP] [conn 127.0.0.1:61375] closed: read tcp 127.0.0.1:8554->127.0.0.1:61375: wsarecv: An existing connection was forcibly closed by the remote host.
+2026/12/08 02:19:26 INF [RTSP] [session 5ee98e93] destroyed: not in use

@@ -1,0 +1,221 @@
+# Stream QoE Lab
+
+> **当前结论版本：`docs/FINDINGS_v0.3.md`**（2026-12-09，采集器 `COLLECTOR_VERSION = v0.3`）。
+> 测量可信度验证：`docs/VERIFICATION_v0.3.md`；可信度分级：`docs/MEASUREMENT_TRUST_MATRIX.md`。
+>
+> 正式批次：`experiments/batch03_v03`（5 档 × 5 次 × 20s = 25 次，全部 ok，统一 `--warmup 2.0`）。
+>
+> **两套口径不可混用：**
+> - `docs/FINDINGS_v0.2.md`：v0.2 口径的历史结论（`batch02_20261208`）。其**首帧绝对值**与 v0.3 不可比
+>   （受 GOP 相位支配），但档间规律与 v0.3 一致。
+> - `docs/FINDINGS_v0.3.md`：当前版本。修正了 B 帧尾帧丢失、增加服务端独立观测、把预热窗口显式化，
+>   并给出首帧延迟的三段拆解与"首帧绝对值不可解释为网络时延"的量化边界。
+>
+> `batch01_20261208` 的限速档位因限速器实现缺陷作废，两批对比见 `reports/batch01_vs_batch02.md`。
+
+
+受控网络环境下的一次点播播放质量（QoE）测量与归因实验平台。
+
+目标只有一个：在网络条件被精确控制、测量口径被明确写下、实验可被重复执行的前提下，
+回答"这一次播放异常，是网络侧哪一类变化造成的，证据是什么"。
+
+本仓库不包含、也不宣称包含：线上业务数据、真实用户主观评分、生产环境部署。
+所有结论的适用范围仅限本实验环境，边界写在 `docs/FINDINGS_v0.2.md` 与 `docs/VERIFICATION_v0.3.md`。
+
+---
+
+## 1. 当前状态（v0.3）
+
+| 环节 | 状态 | 说明 |
+|---|---|---|
+| 固定测试媒资 | 完成 | ffmpeg 合成 1080p30 10s，关键帧间隔 1.0s，SHA256 记录在 `media/manifest.json` |
+| RTSP 服务端 | 完成 | MediaMTX v1.22.1，仅开 RTSP/TCP，配置在 `config/mediamtx.yml` |
+| 推流 | 完成 | ffmpeg `-re -stream_loop -1 -c copy`，推流侧始终直连服务端 |
+| 可控网络劣化 | 完成（延迟/抖动/带宽） | 用户态代理 `src/control/netem_proxy.py`，不改系统网络栈 |
+| 丢包劣化 | **未实现** | TCP 转发无法真实丢包，需 RTSP over UDP |
+| 客户端采集 | 完成（首帧类 + 帧率类） | PyAV 显式区分 t0/t1/t2/t3；v0.3 增加显式 flush 与窗口实测 fps |
+| 服务端独立观测 | 完成（v0.3） | 解析 MediaMTX `server.log`：推流上线、RTP 重封装、读端丢帧数 |
+| 采集器帧计数验证 | **完成（v0.3）** | 已知帧数合成源对照 ffprobe，偏差 0；见 `reports/decoder_verification.md` |
+| 卡顿/重缓冲测量 | **未实现** | 需要播放器缓冲状态而非解码器帧数 |
+| 实验编排与归档 | 完成 | 每次实验唯一 ID，配置/日志/指标/代理实测统计全落盘；就绪改为日志事件判定 |
+| 对照分析 | 完成 | `src/orchestrator/analyze.py`，输出 summary.csv / summary.md |
+| 自动化测试 | 完成（v0.3） | `tests/` 12 条：限速器实测吞吐、解码帧计数一致性、汇总口径不变量；`pytest -q` 12 passed |
+| 独立复核（网络时间线） | **未做** | 抓包受 Windows 回环 + Npcap 阻塞，见 `docs/VERIFICATION_v0.3.md` 第 5 节 |
+| 独立复核（首帧时间口径） | **未做** | 需独立播放器（mpv/GStreamer）交叉验证 |
+
+---
+
+## 2. 环境要求
+
+- Windows 11（本项目在本地 Windows 实测）
+- Python 3.11，依赖 `av`（PyAV）
+- ffmpeg（路径见 `src/orchestrator/run_experiment.py` 中的 `FFMPEG` 常量）
+- MediaMTX v1.22.1，已解压在 `tools/mediamtx/`
+
+安装依赖：
+
+```powershell
+python -m pip install -r requirements.txt        # 运行时：av
+python -m pip install -r requirements-dev.txt    # 开发/测试：pytest + av
+```
+
+---
+
+## 3. 目录结构
+
+```
+StreamQoELab/
+├─ config/mediamtx.yml          # 实验专用服务端配置（仅 RTSP/TCP）
+├─ media/                       # 固定测试媒资 + manifest（含 SHA256）
+├─ src/
+│  ├─ orchestrator/run_experiment.py   # 单次实验编排：起服务、劣化、推流、采集、归档
+│  ├─ orchestrator/analyze.py          # 批次聚合分析
+│  └─ control/netem_proxy.py           # 用户态网络劣化代理
+├─ experiments/<batch>/         # 按批次隔离，避免不同口径数据混在一起
+│  ├─ exp_<时间戳>_<档位>_<序号>/
+│  │  ├─ metrics.json           # 本次实验结果（含配置、指标、代理实测统计）
+│  │  ├─ config.json            # 本次生效配置快照
+│  │  ├─ server.log / publish.log / client.log
+│  │  └─ proxy_stats.json       # 代理自报的转发字节数、连接数、生效参数
+│  ├─ index.csv                 # 批次内逐次索引
+│  ├─ samples.csv               # 分析后的逐次明细
+│  └─ summary.csv / summary.md  # 聚合统计
+├─ tools/
+│  ├─ verify_decoder.py         # 已知帧数合成源对照 ffprobe，校验采集器帧计数
+│  ├─ capture_once.py           # 抓包（依赖 Npcap，当前环境阻塞）
+│  └─ mediamtx/                 # MediaMTX v1.22.1
+├─ reports/                     # 对外报告（decoder_verification.md/json）与 archive/（根目录旧临时输出归档）
+├─ tests/                       # pytest：限速器实测吞吐 / 解码帧计数一致性 / 汇总口径不变量
+├─ pytest.ini                   # 测试配置（testpaths = tests）
+├─ requirements.txt             # 运行时依赖（av）
+├─ requirements-dev.txt         # 开发依赖（pytest）
+└─ docs/                        # 结论、边界、badcase、测量可信度矩阵
+```
+
+---
+
+## 4. 快速开始
+
+### 4.1 单档位跑 N 次
+
+```powershell
+cd D:\proj\7.实习项目\1.项目\2.StreamQoELab
+python src/orchestrator/run_experiment.py --profile normal --repeats 5 --seconds 20 --batch batch01_20261208
+```
+
+参数：
+- `--profile`：`normal` / `delay_200` / `jitter_100_50` / `rate_3500` / `rate_2000`
+- `--repeats`：重复次数，对照实验建议 ≥5
+- `--seconds`：客户端采集窗口，对照实验中必须所有档位一致
+- `--batch`：批次名，数据落在 `experiments/<batch>/`，不同口径的数据不许混放
+- `--warmup`：服务端就绪后到客户端启动的预热时长（秒，默认 2.0）。
+  **这是影响首帧指标的关键实验条件**：源关键帧间隔 1.0s，改这个值会平移连接时刻在 GOP 内的相位，
+  首帧可变幅度可达 0~1000ms。同一批对照实验必须使用同一个 `--warmup`，跨值结果不可比较。
+
+### 4.2 聚合分析
+
+```powershell
+python src/orchestrator/analyze.py --batch batch01_20261208
+```
+
+### 4.3 校验采集器帧计数（独立工具对照）
+
+```powershell
+python tools/verify_decoder.py
+```
+
+生成 `reports/decoder_verification.json` / `.md`：用已知帧数的合成源对照 `ffprobe -count_frames`，
+验证采集器帧计数是否正确。改动 `collect_client()` 后应先跑这一步再跑实验。
+
+### 4.4 跑测试
+
+```powershell
+python -m pip install -r requirements-dev.txt
+python -m pytest -q          # 12 passed
+```
+
+三条测试分别钉住三件事，都是"改坏了会静默变错"的地方：
+
+| 测试 | 钉住什么 | 为什么值得测 |
+|---|---|---|
+| `tests/test_rate_limiter.py` | 令牌桶容量 = 100ms 目标流量、部分转发、**实测吞吐**误差 ≤35% | rate 档的全部结论都依赖"真的限到了 X kbps"；只回读配置不算证据 |
+| `tests/test_frame_count.py` | v0.3 flush 后帧数 == 全量解码帧数；v0.2 少算量恰等于 flush 帧数 | 帧计数系统性低估会让 25 次实验"一致地错" |
+| `tests/test_analyze_summary.py` | delivery_ratio / steady_fps / 三段拆解公式、旧批次回退标记、失败样本剔除、报告无判定词 | 汇总口径漂移后数字仍"看起来对"，但解释力消失 |
+
+素材 `media/src_1080p30_10s.mp4` 不入库，缺失时 `test_frame_count.py` 会 skip 而不是假装通过。
+
+---
+
+## 5. 网络档位定义
+
+单变量原则：每个档位只改一个维度，其余保持与 `normal` 一致。
+
+| 档位 | 单向延迟 | 抖动 | 吞吐上限 | 相对源码率 | 设计意图 |
+|---|---|---|---|---|---|
+| normal | 0 | 0 | 不限 | — | 基线 |
+| delay_200 | 200ms | 0 | 不限 | — | 只加延迟，检验启动时延 |
+| jitter_100_50 | 100ms | ±50ms | 不限 | — | 延迟 + 到达时间抖动 |
+| rate_3500 | 0 | 0 | 3.5Mbps | 86% | 轻度拥塞 |
+| rate_2000 | 0 | 0 | 2.0Mbps | 49% | 重度拥塞 |
+
+源码率由媒资决定：`media/src_1080p30_10s.mp4` 为 5,077,914 字节 / 10 秒 ≈ 4.06 Mbps。
+
+---
+
+## 6. 指标口径（重要）
+
+指标口径决定了数字的含义。以下口径与 `src/orchestrator/analyze.py` 文件头一致，改口径必须同时改文档。
+
+| 指标 | 定义 | 起止事件 | 时钟来源 | 已知局限 |
+|---|---|---|---|---|
+| first_packet_ms | 采集函数进入到首个 AVPacket 从容器 demux 出来 | t0→t1，`time.perf_counter()` | 客户端单调时钟 | 含 RTSP 握手 + **等待下一个关键帧**。源关键帧间隔 1.0s，此项实测可在 ~30ms 到 ~1000ms 间变化，不是网络 RTT |
+| first_decode_ms | 采集函数进入到首个解码帧返回 | t0→t2 | 同上 | **不等于用户可见首帧**，显示侧未测量；受 GOP 相位支配 |
+| frames_decoded | 采集窗口内解码出的帧数（v0.3 前口径，不含 flush） | 0→窗口结束 | 同上 | 带 B 帧源上系统性少 2 帧，已由 `frames_total` 取代 |
+| **frames_total** | 解码帧 + 循环结束后 flush 出的残余帧 | 0→窗口结束 | 同上 | v0.3 起主口径，与 ffprobe 一致 |
+| **frames_flushed** | 显式 flush 补出的帧数 | 循环结束后 | 同上 | 正常应为源 B 帧数（本项目为 2） |
+| nominal_frames | 采集窗口 × 源流帧率(30) | — | 媒资元数据 | 作为"完全不丢"的理论上界 |
+| delivery_ratio | frames_total / nominal_frames | — | 计算值 | **会被启动延迟稀释**，长首帧会压低交付率而并非丢帧，必须配合稳态 fps 读 |
+| steady_fps | frames_total / (采集窗口 − 首帧延迟) | — | 计算值 | 用总时长倒推，含窗口截断误差 |
+| **window_fps** | (帧数 − 1) / 窗口内首末帧间隔 | t2→t3 | 客户端单调时钟 | v0.3 起主口径，不受启动延迟与窗口截断影响 |
+| **server_discard_frames** | MediaMTX 记录的 `reader is too slow` 累计丢帧 | 服务端日志 | 服务端自身 | 独立于 PyAV 的第三方观测；只证明"服务端丢了帧"，不证明用户看到卡顿 |
+
+**明确不做的事**：不把任何一项叫 MOS 或 QoE 分数；不宣称代表用户主观感受；
+不把 `first_decode_ms` 等同于 TTFB 或 TTFF（三者定义不同，本版本只测了解码首帧）。
+
+**口径变更纪律**：`names / 事件定义 / flush 语义` 任一项改动都视为新口径。
+新口径必须换新批次名并重跑基线，禁止与旧批次合并统计。旧批次在样本表中 `collector_version`
+标为 `v0.2(legacy)` 并回退使用 `frames_decoded`。
+
+---
+
+## 7. 已知限制
+
+1. **丢包未实现**：TCP 转发无法真实丢包。丢包实验需要 RTSP over UDP。
+2. **无卡顿/重缓冲测量**：当前采集的是解码器帧数，不是播放器缓冲状态。卡顿时长、卡顿次数、
+   重缓冲恢复时间均未测量，需用带缓冲的播放器（如 ffplay/mpv/GStreamer）补。
+3. **无主观数据**：未做任何主观评分实验，也没有资格做。
+4. **首帧时间口径无独立复核**：帧计数已用 ffprobe 独立验证（✅），但首帧时间仍只有自研采集器一处来源，
+   需独立播放器交叉验证。
+5. **首帧绝对值受 GOP 相位支配**：`--warmup` 与源关键帧间隔共同决定读数，跨口径不可比，详见
+   `docs/VERIFICATION_v0.3.md` 第 3 节。
+6. **无网络时间线证据**：抓包受 Windows 回环 + Npcap 阻塞，`delay_200` 的"4 次往返"仍是假设，
+   不是已证实的归因。
+7. **单机回环**：服务端与客户端在同一台机器，回环网络没有真实链路特征，绝对时延数值不可外推到真实网络。
+8. **时延施加粒度**：代理按 64KB 数据块施加延迟，不是按包，与 Linux netem 的按包延迟语义不同。
+
+---
+
+## 8. 复现实验的判据
+
+别人拿到本仓库后，应当能独立完成并得到同向结论：
+
+1. 按第 2 节装好依赖，跑通一次 `--profile normal --repeats 1`，`status=ok`；
+2. 跑 `python tools/verify_decoder.py`，两条合成源的 v0.3 帧数与 ffprobe 偏差均为 0；
+3. 按第 4.1 节用**同一个 `--warmup`** 跑 5 个档位各 5 次，25 次全部 `status=ok`；
+4. 按 4.2 节生成 summary，应观察到与 `docs/FINDINGS_v0.2.md` 第 3 节一致的**方向性**规律：
+   延迟类劣化推高首帧延迟、稳态帧率接近满帧；带宽类劣化压低稳态帧率、首帧延迟接近基线；
+   且 rate_2000 档的 `server_discard_frames` 显著大于 0，normal 档为 0。
+5. 首帧**绝对数值**不要求与历史批次一致（受 GOP 相位支配），只要求同批次内档间关系一致。
+6. 跑 `python -m pytest -q`，12 条通过（素材缺失时帧计数那 2 条为 skip，不算通过）。
+
+若档间规律不一致，请先核对第 5 节档位定义与第 6 节口径是否一致，再核对媒资 SHA256 与 `--warmup`。

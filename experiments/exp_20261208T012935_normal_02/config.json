@@ -1,0 +1,10 @@
+{
+  "protocol": "RTSP",
+  "transport": "tcp",
+  "url": "rtsp://127.0.0.1:8554/live",
+  "publish_mode": "ffmpeg -re -stream_loop -1 -c copy",
+  "client_duration_s": 8.0,
+  "mediamtx_config": "D:\\proj\\7.实习项目\\1.项目\\2.StreamQoELab\\config\\mediamtx.yml",
+  "network_profile": "normal",
+  "network_applied": {}
+}

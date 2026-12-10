@@ -159,7 +159,7 @@ def purge_profile(profile) -> int:
 
 def run_once(py, server_py, root, media, kbps, port, result, profile,
              chrome, timeout=30, netem=None, keep_profile=False,
-             host="127.0.0.1", chrome_wrap=None):
+             host="127.0.0.1", chrome_wrap=None, player_timeout=None):
     if result.exists():
         result.unlink()
     srv = subprocess.Popen(
@@ -174,6 +174,8 @@ def run_once(py, server_py, root, media, kbps, port, result, profile,
         url = f"http://{host}:{port}/?src=/media/{media}"
         if netem:
             url += f"&netem={netem}"
+        if player_timeout:
+            url += f"&ptimeout={int(player_timeout)}"
         chrome_args = [chrome, "--headless=new", "--use-angle=swiftshader",
                        "--autoplay-policy=no-user-gesture-required", "--mute-audio",
                        "--no-first-run", "--disable-extensions", "--disable-sync",
@@ -244,6 +246,8 @@ def main() -> None:
                     help="包在 Chrome 启动命令前的包装命令，如 "
                          "\"ip netns exec qoe\"，用于把浏览器放进独立 netns")
     ap.add_argument("--timeout", type=float, default=30.0)
+    ap.add_argument("--player-timeout", type=float, default=None,
+                    help="播放器级硬超时（毫秒，默认页面内置 25000）；测超长 TTFF 时放宽")
     ap.add_argument("--keep-profiles", action="store_true",
                     help="保留每样本的 Chrome profile 目录（默认跑完即删，一批约 6~7GB）")
     a = ap.parse_args()
@@ -271,7 +275,7 @@ def main() -> None:
                 result = out / f"raw_{port}.json"
                 r = run_once(a.py, Path(a.server), root, media, kbps, port,
                              result, profile, chrome, a.timeout, a.netem,
-                             a.keep_profiles, a.host, a.chrome_wrap)
+                             a.keep_profiles, a.host, a.chrome_wrap, a.player_timeout)
                 d = r.get("derived") or {}
                 rows.append({
                     "media": media,

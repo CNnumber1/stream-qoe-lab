@@ -1,0 +1,32 @@
+{
+  "src": "/media/h264_3000k_9480678073.mp4",
+  "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "marks": {
+    "t0": 8291.60000000149,
+    "loadstart": 8294.400000002235,
+    "progress": 9011.900000002235,
+    "resize": 30190,
+    "loadedmetadata": 30190.199999999255
+  },
+  "events": [
+    [
+      "loadstart",
+      2.8
+    ],
+    [
+      "progress",
+      720.3
+    ],
+    [
+      "resize",
+      21898.4
+    ],
+    [
+      "loadedmetadata",
+      21898.6
+    ]
+  ],
+  "ok": false,
+  "error": "timeout_25s",
+  "done": true
+}

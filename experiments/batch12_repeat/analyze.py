@@ -28,6 +28,7 @@ HEAVY_TAIL_MS = 3000.0
 STAGE_MAP = {
     "s_delay_0": ("delay", "0ms", "r10"),
     "s_delay_20": ("delay", "20ms", "r10"),
+    "s_delay_25": ("delay", "25ms", "r10"),
     "s_delay_30": ("delay", "30ms", "r10"),
     "s_delay_40": ("delay", "40ms", "r10"),
     "s_delay_50": ("delay", "50ms", "r10"),
@@ -45,10 +46,14 @@ STAGE_MAP = {
 
 COMPOUND_STAGES = {
     "c100_d40_l1": "100kbit+40ms+1%loss",
+    "c100_d40_l1_long": "100kbit+40ms+1%loss",  # 同档放宽 timeout 的单素材补测，并入同一档
     "c150_d40_l1": "150kbit+40ms+1%loss",
+    "c75_d40_l1": "75kbit+40ms+1%loss",
+    # batch15：同一档位单独放宽播放器超时（25s→90s）的补测，并入同档
+    "c75_long_9480": "75kbit+40ms+1%loss",
 }
 
-LEVEL_ORDER = ["0ms", "20ms", "30ms", "40ms", "50ms", "60ms", "80ms", "100ms",
+LEVEL_ORDER = ["0ms", "20ms", "25ms", "30ms", "40ms", "50ms", "60ms", "80ms", "100ms",
                "1%", "2%", "3%", "5%"]
 
 
@@ -133,12 +138,14 @@ def collect_compound(raw_dirs: list[str] | None = None) -> list[dict]:
     dirs = raw_dirs or [RAW]
     rows = []
     tiers: dict[str, dict[str, list[float]]] = {}
+    stages_seen: dict[str, dict[str, set[str]]] = {}
     for stage, tier in COMPOUND_STAGES.items():
         for raw in dirs:
             path = os.path.join(raw, f"{stage}.csv")
             if not os.path.exists(path):
                 continue
             for row in load_stage(path):
+                stages_seen.setdefault(tier, {}).setdefault(row["media"], set()).add(stage)
                 if row["ok"] != "True" or not row["ttff_render_ms"]:
                     continue
                 tiers.setdefault(tier, {}).setdefault(row["media"], []).append(
@@ -150,6 +157,7 @@ def collect_compound(raw_dirs: list[str] | None = None) -> list[dict]:
                 {
                     "tier": tier,
                     "media": media,
+                    "stages": "+".join(sorted(stages_seen.get(tier, {}).get(media, set()))),
                     "n": len(v),
                     "mean_ms": round(st.mean(v), 1),
                     "min_ms": round(min(v), 1),

@@ -80,7 +80,15 @@
   if (document.readyState === 'complete') startPlayback();
   else window.addEventListener('load', startPlayback);
 
-  setTimeout(() => { if (!rec.done) { rec.error = rec.error || 'timeout_25s'; finish({ ok: false }); } }, 25000);
+  // 播放器级硬超时：默认 25s（与历史批次一致），可由 URL 参数 ptimeout 放宽（毫秒）。
+  // 高档素材在低带宽下 TTFF 可超过 25s，不放宽会把长尾误记成固定 25s 删失。
+  const hardTimeout = +(q.get('ptimeout') || 25000);
+  setTimeout(() => {
+    if (!rec.done) {
+      rec.error = rec.error || ('timeout_' + Math.round(hardTimeout / 1000) + 's');
+      finish({ ok: false });
+    }
+  }, hardTimeout);
 })();
 </script>
 </body>

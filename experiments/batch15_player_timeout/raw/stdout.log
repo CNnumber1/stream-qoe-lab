@@ -1,0 +1,12 @@
+[1] h264_3000k_9480678073.mp4 limit=0k rep=1 -> render=22259.4 comp=22258.5 decode=None kf=118723 ok=True err=None
+[2] h264_3000k_9480678073.mp4 limit=0k rep=2 -> render=25141.8 comp=25139.5 decode=None kf=118723 ok=True err=None
+[3] h264_3000k_9480678073.mp4 limit=0k rep=3 -> render=25780.3 comp=25779.3 decode=None kf=118723 ok=True err=None
+[4] h264_3000k_9480678073.mp4 limit=0k rep=4 -> render=22218.2 comp=22217 decode=None kf=118723 ok=True err=None
+[5] h264_3000k_9480678073.mp4 limit=0k rep=5 -> render=30295.4 comp=30292.6 decode=None kf=118723 ok=True err=None
+[6] h264_3000k_9480678073.mp4 limit=0k rep=6 -> render=22232.3 comp=22222.5 decode=None kf=118723 ok=True err=None
+[7] h264_3000k_9480678073.mp4 limit=0k rep=7 -> render=22221.3 comp=22218.8 decode=None kf=118723 ok=True err=None
+[8] h264_3000k_9480678073.mp4 limit=0k rep=8 -> render=32885.7 comp=32884.6 decode=None kf=118723 ok=True err=None
+[9] h264_3000k_9480678073.mp4 limit=0k rep=9 -> render=22224.6 comp=22223.2 decode=None kf=118723 ok=True err=None
+[10] h264_3000k_9480678073.mp4 limit=0k rep=10 -> render=22219.6 comp=22218.6 decode=None kf=118723 ok=True err=None
+
+CSV: /home/ubuntu/StreamQoELab/temp/probe_out/b15/c75_long_9480/c75_long_9480.csv

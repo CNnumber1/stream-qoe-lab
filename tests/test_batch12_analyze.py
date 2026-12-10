@@ -129,4 +129,4 @@ def test_stage_map_covers_all_report_levels():
     assert {"0ms", "20ms", "50ms", "100ms"} <= levels
     assert {"1%", "2%", "3%", "5%"} <= levels
     assert all(lvl in mod.LEVEL_ORDER for lvl in levels)
-    assert set(mod.COMPOUND_STAGES) == {"c100_d40_l1", "c150_d40_l1"}
+    assert {"c100_d40_l1", "c150_d40_l1"} <= set(mod.COMPOUND_STAGES)

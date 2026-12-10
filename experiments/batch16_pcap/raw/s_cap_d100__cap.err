@@ -1,0 +1,5 @@
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on veth-ns, link-type EN10MB (Ethernet), snapshot length 96 bytes
+327 packets captured
+327 packets received by filter
+0 packets dropped by kernel

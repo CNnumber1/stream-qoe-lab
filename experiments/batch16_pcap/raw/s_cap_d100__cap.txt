@@ -1,0 +1,328 @@
+1796913029.137233 IP 10.9.0.2.39074 > 10.9.0.1.18701: Flags [S], seq 1445742929, win 64240, options [mss 1460,sackOK,TS val 2888365497 ecr 0,nop,wscale 7], length 0
+1796913029.168048 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [S], seq 2702067034, win 64240, options [mss 1460,sackOK,TS val 2888365528 ecr 0,nop,wscale 7], length 0
+1796913029.168121 IP 10.9.0.2.39096 > 10.9.0.1.18701: Flags [S], seq 4209220919, win 64240, options [mss 1460,sackOK,TS val 2888365528 ecr 0,nop,wscale 7], length 0
+1796913029.247357 IP 10.9.0.1.18701 > 10.9.0.2.39074: Flags [S.], seq 1545164170, ack 1445742930, win 65160, options [mss 1460,sackOK,TS val 3245423546 ecr 2888365497,nop,wscale 7], length 0
+1796913029.247376 IP 10.9.0.2.39074 > 10.9.0.1.18701: Flags [R], seq 1445742930, win 0, length 0
+1796913029.265317 IP 10.9.0.1.18701 > 10.9.0.2.39096: Flags [S.], seq 3730844930, ack 4209220920, win 65160, options [mss 1460,sackOK,TS val 3245423577 ecr 2888365528,nop,wscale 7], length 0
+1796913029.265360 IP 10.9.0.2.39096 > 10.9.0.1.18701: Flags [.], ack 1, win 502, options [nop,nop,TS val 2888365625 ecr 3245423577], length 0
+1796913029.265629 IP 10.9.0.2.39096 > 10.9.0.1.18701: Flags [P.], seq 1:491, ack 1, win 502, options [nop,nop,TS val 2888365625 ecr 3245423577], length 490
+1796913029.266080 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [S.], seq 1824652707, ack 2702067035, win 65160, options [mss 1460,sackOK,TS val 3245423577 ecr 2888365528,nop,wscale 7], length 0
+1796913029.266095 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [.], ack 1, win 502, options [nop,nop,TS val 2888365626 ecr 3245423577], length 0
+1796913029.364475 IP 10.9.0.1.18701 > 10.9.0.2.39096: Flags [P.], seq 181:3077, ack 491, win 506, options [nop,nop,TS val 3245423675 ecr 2888365625], length 2896
+1796913029.364499 IP 10.9.0.2.39096 > 10.9.0.1.18701: Flags [.], ack 1, win 502, options [nop,nop,TS val 2888365724 ecr 3245423577,nop,nop,sack 1 {181:3077}], length 0
+1796913029.366680 IP 10.9.0.1.18701 > 10.9.0.2.39096: Flags [.], ack 491, win 506, options [nop,nop,TS val 3245423674 ecr 2888365625], length 0
+1796913029.376468 IP 10.9.0.1.18701 > 10.9.0.2.39096: Flags [P.], seq 1:181, ack 491, win 506, options [nop,nop,TS val 3245423675 ecr 2888365625], length 180
+1796913029.376502 IP 10.9.0.2.39096 > 10.9.0.1.18701: Flags [.], ack 3077, win 490, options [nop,nop,TS val 2888365736 ecr 3245423675], length 0
+1796913029.478414 IP 10.9.0.1.18701 > 10.9.0.2.39096: Flags [P.], seq 3077:3747, ack 491, win 506, options [nop,nop,TS val 3245423785 ecr 2888365736], length 670
+1796913029.478434 IP 10.9.0.2.39096 > 10.9.0.1.18701: Flags [.], ack 3747, win 501, options [nop,nop,TS val 2888365838 ecr 3245423785], length 0
+1796913029.485642 IP 10.9.0.2.39096 > 10.9.0.1.18701: Flags [P.], seq 491:924, ack 3747, win 501, options [nop,nop,TS val 2888365845 ecr 3245423785], length 433
+1796913029.577959 IP 10.9.0.1.18701 > 10.9.0.2.39096: Flags [P.], seq 3747:3926, ack 924, win 503, options [nop,nop,TS val 3245423895 ecr 2888365845], length 179
+1796913029.587264 IP 10.9.0.1.18701 > 10.9.0.2.39096: Flags [FP.], seq 3926:4373, ack 924, win 503, options [nop,nop,TS val 3245423895 ecr 2888365845], length 447
+1796913029.587403 IP 10.9.0.2.39096 > 10.9.0.1.18701: Flags [.], ack 4374, win 501, options [nop,nop,TS val 2888365947 ecr 3245423895], length 0
+1796913029.587594 IP 10.9.0.2.39096 > 10.9.0.1.18701: Flags [F.], seq 924, ack 4374, win 501, options [nop,nop,TS val 2888365947 ecr 3245423895], length 0
+1796913029.695209 IP 10.9.0.1.18701 > 10.9.0.2.39096: Flags [.], ack 925, win 503, options [nop,nop,TS val 3245423996 ecr 2888365947], length 0
+1796913029.813223 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [P.], seq 1:394, ack 1, win 502, options [nop,nop,TS val 2888366173 ecr 3245423577], length 393
+1796913029.904171 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [.], ack 394, win 506, options [nop,nop,TS val 3245424222 ecr 2888366173], length 0
+1796913029.912593 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [P.], seq 1:241, ack 394, win 506, options [nop,nop,TS val 3245424223 ecr 2888366173], length 240
+1796913029.912612 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [.], ack 241, win 501, options [nop,nop,TS val 2888366272 ecr 3245424223], length 0
+1796913030.014683 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [P.], seq 241:1491, ack 394, win 506, options [nop,nop,TS val 3245424321 ecr 2888366272], length 1250
+1796913030.014697 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [.], ack 1491, win 501, options [nop,nop,TS val 2888366375 ecr 3245424321], length 0
+1796913030.117991 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [.], seq 1491:2939, ack 394, win 506, options [nop,nop,TS val 3245424423 ecr 2888366272], length 1448
+1796913030.118013 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [.], ack 2939, win 501, options [nop,nop,TS val 2888366478 ecr 3245424423], length 0
+1796913030.123607 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [P.], seq 2939:3366, ack 394, win 506, options [nop,nop,TS val 3245424424 ecr 2888366375], length 427
+1796913030.123646 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [.], ack 3366, win 501, options [nop,nop,TS val 2888366483 ecr 3245424424], length 0
+1796913030.232877 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [P.], seq 3366:4616, ack 394, win 506, options [nop,nop,TS val 3245424532 ecr 2888366483], length 1250
+1796913030.232903 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [.], ack 4616, win 501, options [nop,nop,TS val 2888366593 ecr 3245424532], length 0
+1796913030.331274 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [P.], seq 4616:5866, ack 394, win 506, options [nop,nop,TS val 3245424642 ecr 2888366593], length 1250
+1796913030.331299 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [.], ack 5866, win 501, options [nop,nop,TS val 2888366691 ecr 3245424642], length 0
+1796913030.441368 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [P.], seq 5866:7116, ack 394, win 506, options [nop,nop,TS val 3245424740 ecr 2888366691], length 1250
+1796913030.441390 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [.], ack 7116, win 501, options [nop,nop,TS val 2888366801 ecr 3245424740], length 0
+1796913030.535796 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [P.], seq 7116:8366, ack 394, win 506, options [nop,nop,TS val 3245424850 ecr 2888366801], length 1250
+1796913030.535827 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [.], ack 8366, win 501, options [nop,nop,TS val 2888366896 ecr 3245424850], length 0
+1796913030.627782 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [P.], seq 8366:9616, ack 394, win 506, options [nop,nop,TS val 3245424945 ecr 2888366896], length 1250
+1796913030.627806 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [.], ack 9616, win 501, options [nop,nop,TS val 2888366988 ecr 3245424945], length 0
+1796913030.721832 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [P.], seq 9616:10866, ack 394, win 506, options [nop,nop,TS val 3245425037 ecr 2888366988], length 1250
+1796913030.721854 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [.], ack 10866, win 501, options [nop,nop,TS val 2888367082 ecr 3245425037], length 0
+1796913030.817238 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [P.], seq 10866:12116, ack 394, win 506, options [nop,nop,TS val 3245425131 ecr 2888367082], length 1250
+1796913030.817259 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [.], ack 12116, win 501, options [nop,nop,TS val 2888367177 ecr 3245425131], length 0
+1796913030.907746 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [P.], seq 12116:13366, ack 394, win 506, options [nop,nop,TS val 3245425226 ecr 2888367177], length 1250
+1796913030.907767 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [.], ack 13366, win 501, options [nop,nop,TS val 2888367268 ecr 3245425226], length 0
+1796913031.010465 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [P.], seq 13366:13991, ack 394, win 506, options [nop,nop,TS val 3245425317 ecr 2888367268], length 625
+1796913031.010487 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [.], ack 13991, win 501, options [nop,nop,TS val 2888367370 ecr 3245425317], length 0
+1796913031.113999 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [P.], seq 13991:15241, ack 394, win 506, options [nop,nop,TS val 3245425419 ecr 2888367370], length 1250
+1796913031.114014 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [.], ack 15241, win 501, options [nop,nop,TS val 2888367474 ecr 3245425419], length 0
+1796913031.209514 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [P.], seq 16689:17116, ack 394, win 506, options [nop,nop,TS val 3245425523 ecr 2888367474], length 427
+1796913031.209548 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [.], ack 15241, win 501, options [nop,nop,TS val 2888367569 ecr 3245425419,nop,nop,sack 1 {16689:17116}], length 0
+1796913031.216852 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [.], seq 15241:16689, ack 394, win 506, options [nop,nop,TS val 3245425523 ecr 2888367370], length 1448
+1796913031.216904 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [.], ack 17116, win 495, options [nop,nop,TS val 2888367577 ecr 3245425523], length 0
+1796913031.315044 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [P.], seq 17116:18366, ack 394, win 506, options [nop,nop,TS val 3245425626 ecr 2888367577], length 1250
+1796913031.315164 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [.], ack 18366, win 501, options [nop,nop,TS val 2888367675 ecr 3245425626], length 0
+1796913031.407580 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [P.], seq 18366:19616, ack 394, win 506, options [nop,nop,TS val 3245425724 ecr 2888367675], length 1250
+1796913031.447844 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [.], ack 19616, win 501, options [nop,nop,TS val 2888367808 ecr 3245425724], length 0
+1796913031.542567 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [P.], seq 19616:20866, ack 394, win 506, options [nop,nop,TS val 3245425857 ecr 2888367808], length 1250
+1796913031.542674 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [.], ack 20866, win 501, options [nop,nop,TS val 2888367902 ecr 3245425857], length 0
+1796913031.638391 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [P.], seq 20866:22116, ack 394, win 506, options [nop,nop,TS val 3245425952 ecr 2888367902], length 1250
+1796913031.638523 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [.], ack 22116, win 501, options [nop,nop,TS val 2888367998 ecr 3245425952], length 0
+1796913031.729900 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [P.], seq 22116:23366, ack 394, win 506, options [nop,nop,TS val 3245426047 ecr 2888367998], length 1250
+1796913031.730021 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [.], ack 23366, win 501, options [nop,nop,TS val 2888368090 ecr 3245426047], length 0
+1796913031.831799 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [P.], seq 23366:24616, ack 394, win 506, options [nop,nop,TS val 3245426139 ecr 2888368090], length 1250
+1796913031.831981 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [.], ack 24616, win 501, options [nop,nop,TS val 2888368192 ecr 3245426139], length 0
+1796913031.925790 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [P.], seq 24616:25866, ack 394, win 506, options [nop,nop,TS val 3245426241 ecr 2888368192], length 1250
+1796913031.925908 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [.], ack 25866, win 501, options [nop,nop,TS val 2888368286 ecr 3245426241], length 0
+1796913032.025847 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [P.], seq 25866:27116, ack 394, win 506, options [nop,nop,TS val 3245426335 ecr 2888368286], length 1250
+1796913032.026012 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [.], ack 27116, win 501, options [nop,nop,TS val 2888368386 ecr 3245426335], length 0
+1796913032.130767 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [P.], seq 27116:28366, ack 394, win 506, options [nop,nop,TS val 3245426435 ecr 2888368386], length 1250
+1796913032.131074 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [.], ack 28366, win 501, options [nop,nop,TS val 2888368491 ecr 3245426435], length 0
+1796913032.233002 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [P.], seq 28366:29616, ack 394, win 506, options [nop,nop,TS val 3245426540 ecr 2888368491], length 1250
+1796913032.233128 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [.], ack 29616, win 501, options [nop,nop,TS val 2888368593 ecr 3245426540], length 0
+1796913032.324423 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [P.], seq 29616:30866, ack 394, win 506, options [nop,nop,TS val 3245426642 ecr 2888368593], length 1250
+1796913032.324590 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [.], ack 30866, win 501, options [nop,nop,TS val 2888368684 ecr 3245426642], length 0
+1796913032.428509 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [P.], seq 30866:32116, ack 394, win 506, options [nop,nop,TS val 3245426733 ecr 2888368684], length 1250
+1796913032.428736 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [.], ack 32116, win 501, options [nop,nop,TS val 2888368789 ecr 3245426733], length 0
+1796913032.520714 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [P.], seq 32116:33366, ack 394, win 506, options [nop,nop,TS val 3245426838 ecr 2888368789], length 1250
+1796913032.520895 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [.], ack 33366, win 501, options [nop,nop,TS val 2888368881 ecr 3245426838], length 0
+1796913032.541668 IP 10.9.0.2.39112 > 10.9.0.1.18701: Flags [S], seq 2383678583, win 64240, options [mss 1460,sackOK,TS val 2888368901 ecr 0,nop,wscale 7], length 0
+1796913032.615857 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [P.], seq 33366:34616, ack 394, win 506, options [nop,nop,TS val 3245426930 ecr 2888368881], length 1250
+1796913032.615946 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [.], ack 34616, win 501, options [nop,nop,TS val 2888368976 ecr 3245426930], length 0
+1796913032.637760 IP 10.9.0.1.18701 > 10.9.0.2.39112: Flags [S.], seq 2073844055, ack 2383678584, win 65160, options [mss 1460,sackOK,TS val 3245426951 ecr 2888368901,nop,wscale 7], length 0
+1796913032.637827 IP 10.9.0.2.39112 > 10.9.0.1.18701: Flags [.], ack 1, win 502, options [nop,nop,TS val 2888368998 ecr 3245426951], length 0
+1796913032.638476 IP 10.9.0.2.39112 > 10.9.0.1.18701: Flags [P.], seq 1:443, ack 1, win 502, options [nop,nop,TS val 2888368998 ecr 3245426951], length 442
+1796913032.638542 IP 10.9.0.2.39112 > 10.9.0.1.18701: Flags [P.], seq 443:1333, ack 1, win 502, options [nop,nop,TS val 2888368998 ecr 3245426951], length 890
+1796913032.723740 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [P.], seq 34616:35866, ack 394, win 506, options [nop,nop,TS val 3245427025 ecr 2888368976], length 1250
+1796913032.723830 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [.], ack 35866, win 501, options [nop,nop,TS val 2888369084 ecr 3245427025], length 0
+1796913032.732608 IP 10.9.0.1.18701 > 10.9.0.2.39112: Flags [.], ack 443, win 506, options [nop,nop,TS val 3245427047 ecr 2888368998], length 0
+1796913032.742261 IP 10.9.0.1.18701 > 10.9.0.2.39112: Flags [P.], seq 1:121, ack 1333, win 501, options [nop,nop,TS val 3245427048 ecr 2888368998], length 120
+1796913032.742305 IP 10.9.0.2.39112 > 10.9.0.1.18701: Flags [.], ack 121, win 502, options [nop,nop,TS val 2888369102 ecr 3245427048], length 0
+1796913032.748074 IP 10.9.0.1.18701 > 10.9.0.2.39112: Flags [.], ack 1333, win 500, options [nop,nop,TS val 3245427047 ecr 2888368998], length 0
+1796913032.748095 IP 10.9.0.2.39112 > 10.9.0.1.18701: Flags [.], ack 121, win 502, options [nop,nop,TS val 2888369108 ecr 3245427048], length 0
+1796913032.825222 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [P.], seq 35866:37116, ack 394, win 506, options [nop,nop,TS val 3245427133 ecr 2888369084], length 1250
+1796913032.825384 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [.], ack 37116, win 501, options [nop,nop,TS val 2888369185 ecr 3245427133], length 0
+1796913032.925685 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [F.], seq 394, ack 37116, win 501, options [nop,nop,TS val 2888369285 ecr 3245427133], length 0
+1796913032.925722 IP 10.9.0.2.39112 > 10.9.0.1.18701: Flags [F.], seq 1333, ack 121, win 502, options [nop,nop,TS val 2888369286 ecr 3245427048], length 0
+1796913032.930594 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [P.], seq 37116:38366, ack 394, win 506, options [nop,nop,TS val 3245427234 ecr 2888369185], length 1250
+1796913032.930632 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [R], seq 2702067428, win 0, length 0
+1796913033.021494 IP 10.9.0.1.18701 > 10.9.0.2.39112: Flags [F.], seq 121, ack 1334, win 501, options [nop,nop,TS val 3245427335 ecr 2888369286], length 0
+1796913033.021522 IP 10.9.0.2.39112 > 10.9.0.1.18701: Flags [.], ack 122, win 502, options [nop,nop,TS val 2888369381 ecr 3245427335], length 0
+1796913033.031156 IP 10.9.0.1.18701 > 10.9.0.2.39080: Flags [FP.], seq 38366:39616, ack 395, win 506, options [nop,nop,TS val 3245427335 ecr 2888369285], length 1250
+1796913033.031185 IP 10.9.0.2.39080 > 10.9.0.1.18701: Flags [R], seq 2702067429, win 0, length 0
+1796913033.474762 IP 10.9.0.2.53324 > 10.9.0.1.18702: Flags [S], seq 1482702017, win 64240, options [mss 1460,sackOK,TS val 2888369835 ecr 0,nop,wscale 7], length 0
+1796913033.504795 IP 10.9.0.2.53330 > 10.9.0.1.18702: Flags [S], seq 3023882097, win 64240, options [mss 1460,sackOK,TS val 2888369865 ecr 0,nop,wscale 7], length 0
+1796913033.504869 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [S], seq 4101070310, win 64240, options [mss 1460,sackOK,TS val 2888369865 ecr 0,nop,wscale 7], length 0
+1796913033.569227 IP 10.9.0.1.18702 > 10.9.0.2.53324: Flags [S.], seq 3251389120, ack 1482702018, win 65160, options [mss 1460,sackOK,TS val 3245427884 ecr 2888369835,nop,wscale 7], length 0
+1796913033.569248 IP 10.9.0.2.53324 > 10.9.0.1.18702: Flags [R], seq 1482702018, win 0, length 0
+1796913033.604722 IP 10.9.0.1.18702 > 10.9.0.2.53330: Flags [S.], seq 1998875621, ack 3023882098, win 65160, options [mss 1460,sackOK,TS val 3245427914 ecr 2888369865,nop,wscale 7], length 0
+1796913033.604777 IP 10.9.0.2.53330 > 10.9.0.1.18702: Flags [.], ack 1, win 502, options [nop,nop,TS val 2888369965 ecr 3245427914], length 0
+1796913033.605109 IP 10.9.0.2.53330 > 10.9.0.1.18702: Flags [P.], seq 1:491, ack 1, win 502, options [nop,nop,TS val 2888369965 ecr 3245427914], length 490
+1796913033.606316 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [S.], seq 2651569268, ack 4101070311, win 65160, options [mss 1460,sackOK,TS val 3245427914 ecr 2888369865,nop,wscale 7], length 0
+1796913033.606341 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [.], ack 1, win 502, options [nop,nop,TS val 2888369966 ecr 3245427914], length 0
+1796913033.706681 IP 10.9.0.1.18702 > 10.9.0.2.53330: Flags [P.], seq 181:3077, ack 491, win 506, options [nop,nop,TS val 3245428014 ecr 2888369965], length 2896
+1796913033.706718 IP 10.9.0.2.53330 > 10.9.0.1.18702: Flags [.], ack 1, win 502, options [nop,nop,TS val 2888370067 ecr 3245427914,nop,nop,sack 1 {181:3077}], length 0
+1796913033.714384 IP 10.9.0.1.18702 > 10.9.0.2.53330: Flags [.], ack 491, win 506, options [nop,nop,TS val 3245428014 ecr 2888369965], length 0
+1796913033.714622 IP 10.9.0.1.18702 > 10.9.0.2.53330: Flags [P.], seq 1:181, ack 491, win 506, options [nop,nop,TS val 3245428014 ecr 2888369965], length 180
+1796913033.714655 IP 10.9.0.2.53330 > 10.9.0.1.18702: Flags [.], ack 3077, win 490, options [nop,nop,TS val 2888370074 ecr 3245428014], length 0
+1796913033.805861 IP 10.9.0.1.18702 > 10.9.0.2.53330: Flags [P.], seq 3077:3747, ack 491, win 506, options [nop,nop,TS val 3245428123 ecr 2888370074], length 670
+1796913033.805898 IP 10.9.0.2.53330 > 10.9.0.1.18702: Flags [.], ack 3747, win 501, options [nop,nop,TS val 2888370166 ecr 3245428123], length 0
+1796913033.811708 IP 10.9.0.2.53330 > 10.9.0.1.18702: Flags [P.], seq 491:924, ack 3747, win 501, options [nop,nop,TS val 2888370171 ecr 3245428123], length 433
+1796913033.909474 IP 10.9.0.1.18702 > 10.9.0.2.53330: Flags [FP.], seq 3926:4373, ack 924, win 503, options [nop,nop,TS val 3245428221 ecr 2888370171], length 447
+1796913033.909499 IP 10.9.0.2.53330 > 10.9.0.1.18702: Flags [.], ack 3747, win 501, options [nop,nop,TS val 2888370269 ecr 3245428123,nop,nop,sack 1 {3926:4374}], length 0
+1796913033.917563 IP 10.9.0.1.18702 > 10.9.0.2.53330: Flags [P.], seq 3747:3926, ack 924, win 503, options [nop,nop,TS val 3245428221 ecr 2888370171], length 179
+1796913033.917617 IP 10.9.0.2.53330 > 10.9.0.1.18702: Flags [.], ack 4374, win 500, options [nop,nop,TS val 2888370277 ecr 3245428221], length 0
+1796913033.917989 IP 10.9.0.2.53330 > 10.9.0.1.18702: Flags [F.], seq 924, ack 4374, win 501, options [nop,nop,TS val 2888370278 ecr 3245428221], length 0
+1796913034.023755 IP 10.9.0.1.18702 > 10.9.0.2.53330: Flags [.], ack 925, win 503, options [nop,nop,TS val 3245428327 ecr 2888370278], length 0
+1796913034.150723 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [P.], seq 1:394, ack 1, win 502, options [nop,nop,TS val 2888370511 ecr 3245427914], length 393
+1796913034.246615 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [.], ack 394, win 506, options [nop,nop,TS val 3245428560 ecr 2888370511], length 0
+1796913034.249740 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [P.], seq 1:241, ack 394, win 506, options [nop,nop,TS val 3245428560 ecr 2888370511], length 240
+1796913034.249761 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [.], ack 241, win 501, options [nop,nop,TS val 2888370610 ecr 3245428560], length 0
+1796913034.348824 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [P.], seq 241:1491, ack 394, win 506, options [nop,nop,TS val 3245428659 ecr 2888370610], length 1250
+1796913034.348847 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [.], ack 1491, win 501, options [nop,nop,TS val 2888370709 ecr 3245428659], length 0
+1796913034.452835 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [P.], seq 1491:2741, ack 394, win 506, options [nop,nop,TS val 3245428758 ecr 2888370709], length 1250
+1796913034.452851 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [.], ack 2741, win 501, options [nop,nop,TS val 2888370813 ecr 3245428758], length 0
+1796913034.556510 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [P.], seq 4189:4616, ack 394, win 506, options [nop,nop,TS val 3245428862 ecr 2888370813], length 427
+1796913034.556546 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [.], ack 2741, win 501, options [nop,nop,TS val 2888370916 ecr 3245428758,nop,nop,sack 1 {4189:4616}], length 0
+1796913034.561503 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [.], seq 2741:4189, ack 394, win 506, options [nop,nop,TS val 3245428860 ecr 2888370709], length 1448
+1796913034.561552 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [.], ack 4616, win 495, options [nop,nop,TS val 2888370921 ecr 3245428860], length 0
+1796913034.652088 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [P.], seq 4616:5866, ack 394, win 506, options [nop,nop,TS val 3245428970 ecr 2888370921], length 1250
+1796913034.652124 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [.], ack 5866, win 501, options [nop,nop,TS val 2888371012 ecr 3245428970], length 0
+1796913034.746596 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [P.], seq 5866:7116, ack 394, win 506, options [nop,nop,TS val 3245429061 ecr 2888371012], length 1250
+1796913034.746616 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [.], ack 7116, win 501, options [nop,nop,TS val 2888371106 ecr 3245429061], length 0
+1796913034.848254 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [P.], seq 7116:7741, ack 394, win 506, options [nop,nop,TS val 3245429155 ecr 2888371106], length 625
+1796913034.848282 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [.], ack 7741, win 501, options [nop,nop,TS val 2888371208 ecr 3245429155], length 0
+1796913034.945472 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [P.], seq 7741:8991, ack 394, win 506, options [nop,nop,TS val 3245429257 ecr 2888371208], length 1250
+1796913034.945496 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [.], ack 8991, win 501, options [nop,nop,TS val 2888371305 ecr 3245429257], length 0
+1796913035.045942 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [P.], seq 8991:10241, ack 394, win 506, options [nop,nop,TS val 3245429354 ecr 2888371305], length 1250
+1796913035.045965 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [.], ack 10241, win 501, options [nop,nop,TS val 2888371406 ecr 3245429354], length 0
+1796913035.140236 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [P.], seq 10241:11491, ack 394, win 506, options [nop,nop,TS val 3245429455 ecr 2888371406], length 1250
+1796913035.140261 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [.], ack 11491, win 501, options [nop,nop,TS val 2888371500 ecr 3245429455], length 0
+1796913035.247733 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [P.], seq 11491:12741, ack 394, win 506, options [nop,nop,TS val 3245429549 ecr 2888371500], length 1250
+1796913035.247758 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [.], ack 12741, win 501, options [nop,nop,TS val 2888371608 ecr 3245429549], length 0
+1796913035.338182 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [P.], seq 12741:13991, ack 394, win 506, options [nop,nop,TS val 3245429657 ecr 2888371608], length 1250
+1796913035.338207 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [.], ack 13991, win 501, options [nop,nop,TS val 2888371698 ecr 3245429657], length 0
+1796913035.441645 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [P.], seq 13991:15241, ack 394, win 506, options [nop,nop,TS val 3245429747 ecr 2888371698], length 1250
+1796913035.441668 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [.], ack 15241, win 501, options [nop,nop,TS val 2888371801 ecr 3245429747], length 0
+1796913035.550956 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [P.], seq 15241:16491, ack 394, win 506, options [nop,nop,TS val 3245429851 ecr 2888371801], length 1250
+1796913035.550978 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [.], ack 16491, win 501, options [nop,nop,TS val 2888371911 ecr 3245429851], length 0
+1796913035.653141 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [P.], seq 16491:17741, ack 394, win 506, options [nop,nop,TS val 3245429960 ecr 2888371911], length 1250
+1796913035.653162 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [.], ack 17741, win 501, options [nop,nop,TS val 2888372013 ecr 3245429960], length 0
+1796913035.743458 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [.], seq 17741:19189, ack 394, win 506, options [nop,nop,TS val 3245430060 ecr 2888371911], length 1448
+1796913035.760348 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [P.], seq 19189:19616, ack 394, win 506, options [nop,nop,TS val 3245430062 ecr 2888372013], length 427
+1796913035.760367 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [.], ack 19616, win 501, options [nop,nop,TS val 2888372120 ecr 3245430060], length 0
+1796913035.867300 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [P.], seq 19616:20866, ack 394, win 506, options [nop,nop,TS val 3245430169 ecr 2888372120], length 1250
+1796913035.867482 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [.], ack 20866, win 501, options [nop,nop,TS val 2888372227 ecr 3245430169], length 0
+1796913035.960864 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [P.], seq 20866:22116, ack 394, win 506, options [nop,nop,TS val 3245430276 ecr 2888372227], length 1250
+1796913036.007902 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [.], ack 22116, win 501, options [nop,nop,TS val 2888372368 ecr 3245430276], length 0
+1796913036.106362 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [.], seq 22116:23564, ack 394, win 506, options [nop,nop,TS val 3245430410 ecr 2888372227], length 1448
+1796913036.109322 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [P.], seq 23564:23991, ack 394, win 506, options [nop,nop,TS val 3245430417 ecr 2888372368], length 427
+1796913036.109345 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [.], ack 23991, win 501, options [nop,nop,TS val 2888372469 ecr 3245430410], length 0
+1796913036.217964 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [P.], seq 23991:25241, ack 394, win 506, options [nop,nop,TS val 3245430518 ecr 2888372469], length 1250
+1796913036.218063 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [.], ack 25241, win 501, options [nop,nop,TS val 2888372578 ecr 3245430518], length 0
+1796913036.308300 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [P.], seq 25241:26491, ack 394, win 506, options [nop,nop,TS val 3245430627 ecr 2888372578], length 1250
+1796913036.371938 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [.], ack 26491, win 501, options [nop,nop,TS val 2888372732 ecr 3245430627], length 0
+1796913036.447030 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [.], seq 26491:27939, ack 394, win 506, options [nop,nop,TS val 3245430760 ecr 2888372578], length 1448
+1796913036.469051 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [P.], seq 27939:28366, ack 394, win 506, options [nop,nop,TS val 3245430781 ecr 2888372732], length 427
+1796913036.469075 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [.], ack 28366, win 501, options [nop,nop,TS val 2888372829 ecr 3245430760], length 0
+1796913036.570865 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [P.], seq 28366:29616, ack 394, win 506, options [nop,nop,TS val 3245430878 ecr 2888372829], length 1250
+1796913036.571015 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [.], ack 29616, win 501, options [nop,nop,TS val 2888372931 ecr 3245430878], length 0
+1796913036.663671 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [P.], seq 29616:30866, ack 394, win 506, options [nop,nop,TS val 3245430980 ecr 2888372931], length 1250
+1796913036.747767 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [.], ack 30866, win 501, options [nop,nop,TS val 2888373108 ecr 3245430980], length 0
+1796913036.801693 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [.], seq 30866:32314, ack 394, win 506, options [nop,nop,TS val 3245431110 ecr 2888372931], length 1448
+1796913036.856848 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [P.], seq 32314:32741, ack 394, win 506, options [nop,nop,TS val 3245431157 ecr 2888373108], length 427
+1796913036.856868 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [.], ack 32741, win 501, options [nop,nop,TS val 2888373217 ecr 3245431110], length 0
+1796913036.947863 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [.], seq 32741:34189, ack 394, win 506, options [nop,nop,TS val 3245431260 ecr 2888373108], length 1448
+1796913036.956848 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [P.], seq 34189:34616, ack 394, win 506, options [nop,nop,TS val 3245431266 ecr 2888373217], length 427
+1796913036.956867 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [.], ack 34616, win 501, options [nop,nop,TS val 2888373317 ecr 3245431260], length 0
+1796913036.959308 IP 10.9.0.2.53354 > 10.9.0.1.18702: Flags [S], seq 330741207, win 64240, options [mss 1460,sackOK,TS val 2888373319 ecr 0,nop,wscale 7], length 0
+1796913037.053444 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [P.], seq 34616:35866, ack 394, win 506, options [nop,nop,TS val 3245431366 ecr 2888373317], length 1250
+1796913037.053588 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [.], ack 35866, win 501, options [nop,nop,TS val 2888373413 ecr 3245431366], length 0
+1796913037.060243 IP 10.9.0.1.18702 > 10.9.0.2.53354: Flags [S.], seq 340067456, ack 330741208, win 65160, options [mss 1460,sackOK,TS val 3245431368 ecr 2888373319,nop,wscale 7], length 0
+1796913037.060278 IP 10.9.0.2.53354 > 10.9.0.1.18702: Flags [.], ack 1, win 502, options [nop,nop,TS val 2888373420 ecr 3245431368], length 0
+1796913037.060830 IP 10.9.0.2.53354 > 10.9.0.1.18702: Flags [P.], seq 1:443, ack 1, win 502, options [nop,nop,TS val 2888373421 ecr 3245431368], length 442
+1796913037.060893 IP 10.9.0.2.53354 > 10.9.0.1.18702: Flags [P.], seq 443:1155, ack 1, win 502, options [nop,nop,TS val 2888373421 ecr 3245431368], length 712
+1796913037.154374 IP 10.9.0.1.18702 > 10.9.0.2.53354: Flags [P.], seq 1:121, ack 1155, win 501, options [nop,nop,TS val 3245431470 ecr 2888373421], length 120
+1796913037.154427 IP 10.9.0.2.53354 > 10.9.0.1.18702: Flags [.], ack 121, win 502, options [nop,nop,TS val 2888373514 ecr 3245431470], length 0
+1796913037.155511 IP 10.9.0.1.18702 > 10.9.0.2.53354: Flags [.], ack 443, win 506, options [nop,nop,TS val 3245431470 ecr 2888373421], length 0
+1796913037.155518 IP 10.9.0.2.53354 > 10.9.0.1.18702: Flags [.], ack 121, win 502, options [nop,nop,TS val 2888373515 ecr 3245431470], length 0
+1796913037.156497 IP 10.9.0.1.18702 > 10.9.0.2.53354: Flags [.], ack 1155, win 501, options [nop,nop,TS val 3245431470 ecr 2888373421], length 0
+1796913037.163047 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [P.], seq 35866:37116, ack 394, win 506, options [nop,nop,TS val 3245431462 ecr 2888373413], length 1250
+1796913037.254289 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [F.], seq 394, ack 37116, win 501, options [nop,nop,TS val 2888373614 ecr 3245431462], length 0
+1796913037.254336 IP 10.9.0.2.53354 > 10.9.0.1.18702: Flags [F.], seq 1155, ack 121, win 502, options [nop,nop,TS val 2888373614 ecr 3245431470], length 0
+1796913037.311292 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [.], seq 37116:38564, ack 394, win 506, options [nop,nop,TS val 3245431610 ecr 2888373413], length 1448
+1796913037.311333 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [R], seq 4101070704, win 0, length 0
+1796913037.344906 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [.], ack 395, win 506, options [nop,nop,TS val 3245431663 ecr 2888373614], length 0
+1796913037.344933 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [R], seq 4101070705, win 0, length 0
+1796913037.345965 IP 10.9.0.1.18702 > 10.9.0.2.53340: Flags [FP.], seq 38564:38991, ack 394, win 506, options [nop,nop,TS val 3245431660 ecr 2888373413], length 427
+1796913037.345985 IP 10.9.0.2.53340 > 10.9.0.1.18702: Flags [R], seq 4101070704, win 0, length 0
+1796913037.355432 IP 10.9.0.1.18702 > 10.9.0.2.53354: Flags [F.], seq 121, ack 1155, win 501, options [nop,nop,TS val 3245431660 ecr 2888373515], length 0
+1796913037.355457 IP 10.9.0.2.53354 > 10.9.0.1.18702: Flags [.], ack 122, win 502, options [nop,nop,TS val 2888373715 ecr 3245431660], length 0
+1796913037.362852 IP 10.9.0.1.18702 > 10.9.0.2.53354: Flags [.], ack 1156, win 501, options [nop,nop,TS val 3245431663 ecr 2888373614], length 0
+1796913037.798278 IP 10.9.0.2.54966 > 10.9.0.1.18703: Flags [S], seq 363216596, win 64240, options [mss 1460,sackOK,TS val 2888374158 ecr 0,nop,wscale 7], length 0
+1796913037.828056 IP 10.9.0.2.54974 > 10.9.0.1.18703: Flags [S], seq 2175694788, win 64240, options [mss 1460,sackOK,TS val 2888374188 ecr 0,nop,wscale 7], length 0
+1796913037.829983 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [S], seq 423675795, win 64240, options [mss 1460,sackOK,TS val 2888374190 ecr 0,nop,wscale 7], length 0
+1796913037.901893 IP 10.9.0.1.18703 > 10.9.0.2.54966: Flags [S.], seq 736473130, ack 363216597, win 65160, options [mss 1460,sackOK,TS val 3245432207 ecr 2888374158,nop,wscale 7], length 0
+1796913037.901915 IP 10.9.0.2.54966 > 10.9.0.1.18703: Flags [R], seq 363216597, win 0, length 0
+1796913037.921434 IP 10.9.0.1.18703 > 10.9.0.2.54974: Flags [S.], seq 3630651892, ack 2175694789, win 65160, options [mss 1460,sackOK,TS val 3245432237 ecr 2888374188,nop,wscale 7], length 0
+1796913037.921472 IP 10.9.0.2.54974 > 10.9.0.1.18703: Flags [.], ack 1, win 502, options [nop,nop,TS val 2888374281 ecr 3245432237], length 0
+1796913037.921970 IP 10.9.0.2.54974 > 10.9.0.1.18703: Flags [P.], seq 1:491, ack 1, win 502, options [nop,nop,TS val 2888374282 ecr 3245432237], length 490
+1796913037.937560 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [S.], seq 2329162756, ack 423675796, win 65160, options [mss 1460,sackOK,TS val 3245432239 ecr 2888374190,nop,wscale 7], length 0
+1796913037.937612 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [.], ack 1, win 502, options [nop,nop,TS val 2888374297 ecr 3245432239], length 0
+1796913038.013370 IP 10.9.0.1.18703 > 10.9.0.2.54974: Flags [.], ack 491, win 506, options [nop,nop,TS val 3245432331 ecr 2888374282], length 0
+1796913038.028049 IP 10.9.0.1.18703 > 10.9.0.2.54974: Flags [P.], seq 1:181, ack 491, win 506, options [nop,nop,TS val 3245432333 ecr 2888374282], length 180
+1796913038.028074 IP 10.9.0.2.54974 > 10.9.0.1.18703: Flags [.], ack 181, win 501, options [nop,nop,TS val 2888374388 ecr 3245432333], length 0
+1796913038.032819 IP 10.9.0.1.18703 > 10.9.0.2.54974: Flags [P.], seq 181:3077, ack 491, win 506, options [nop,nop,TS val 3245432333 ecr 2888374282], length 2896
+1796913038.032845 IP 10.9.0.2.54974 > 10.9.0.1.18703: Flags [.], ack 3077, win 496, options [nop,nop,TS val 2888374393 ecr 3245432333], length 0
+1796913038.125343 IP 10.9.0.1.18703 > 10.9.0.2.54974: Flags [P.], seq 3077:3747, ack 491, win 506, options [nop,nop,TS val 3245432437 ecr 2888374388], length 670
+1796913038.125375 IP 10.9.0.2.54974 > 10.9.0.1.18703: Flags [.], ack 3747, win 501, options [nop,nop,TS val 2888374485 ecr 3245432437], length 0
+1796913038.129481 IP 10.9.0.2.54974 > 10.9.0.1.18703: Flags [P.], seq 491:924, ack 3747, win 501, options [nop,nop,TS val 2888374489 ecr 3245432437], length 433
+1796913038.223010 IP 10.9.0.1.18703 > 10.9.0.2.54974: Flags [FP.], seq 3926:4373, ack 924, win 503, options [nop,nop,TS val 3245432539 ecr 2888374489], length 447
+1796913038.223036 IP 10.9.0.2.54974 > 10.9.0.1.18703: Flags [.], ack 3747, win 501, options [nop,nop,TS val 2888374583 ecr 3245432437,nop,nop,sack 1 {3926:4374}], length 0
+1796913038.224379 IP 10.9.0.1.18703 > 10.9.0.2.54974: Flags [P.], seq 3747:3926, ack 924, win 503, options [nop,nop,TS val 3245432539 ecr 2888374489], length 179
+1796913038.224415 IP 10.9.0.2.54974 > 10.9.0.1.18703: Flags [.], ack 4374, win 500, options [nop,nop,TS val 2888374584 ecr 3245432539], length 0
+1796913038.224796 IP 10.9.0.2.54974 > 10.9.0.1.18703: Flags [F.], seq 924, ack 4374, win 501, options [nop,nop,TS val 2888374585 ecr 3245432539], length 0
+1796913038.334123 IP 10.9.0.1.18703 > 10.9.0.2.54974: Flags [.], ack 925, win 503, options [nop,nop,TS val 3245432634 ecr 2888374585], length 0
+1796913038.473405 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [P.], seq 1:394, ack 1, win 502, options [nop,nop,TS val 2888374833 ecr 3245432239], length 393
+1796913038.566494 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [P.], seq 1:241, ack 394, win 506, options [nop,nop,TS val 3245432883 ecr 2888374833], length 240
+1796913038.566530 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [.], ack 241, win 501, options [nop,nop,TS val 2888374926 ecr 3245432883], length 0
+1796913038.567396 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [.], ack 394, win 506, options [nop,nop,TS val 3245432882 ecr 2888374833], length 0
+1796913038.567413 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [.], ack 241, win 501, options [nop,nop,TS val 2888374927 ecr 3245432883], length 0
+1796913038.672013 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [P.], seq 241:1491, ack 394, win 506, options [nop,nop,TS val 3245432975 ecr 2888374926], length 1250
+1796913038.672036 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [.], ack 1491, win 501, options [nop,nop,TS val 2888375032 ecr 3245432975], length 0
+1796913038.769502 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [P.], seq 1491:2741, ack 394, win 506, options [nop,nop,TS val 3245433081 ecr 2888375032], length 1250
+1796913038.769527 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [.], ack 2741, win 501, options [nop,nop,TS val 2888375129 ecr 3245433081], length 0
+1796913038.875045 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [P.], seq 2741:3991, ack 394, win 506, options [nop,nop,TS val 3245433178 ecr 2888375129], length 1250
+1796913038.875091 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [.], ack 3991, win 501, options [nop,nop,TS val 2888375235 ecr 3245433178], length 0
+1796913038.981785 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [P.], seq 5439:5866, ack 394, win 506, options [nop,nop,TS val 3245433284 ecr 2888375235], length 427
+1796913038.981808 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [.], ack 3991, win 501, options [nop,nop,TS val 2888375342 ecr 3245433178,nop,nop,sack 1 {5439:5866}], length 0
+1796913038.982565 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [.], seq 3991:5439, ack 394, win 506, options [nop,nop,TS val 3245433283 ecr 2888375129], length 1448
+1796913038.982606 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [.], ack 5866, win 495, options [nop,nop,TS val 2888375342 ecr 3245433283], length 0
+1796913039.075797 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [P.], seq 5866:7116, ack 394, win 506, options [nop,nop,TS val 3245433391 ecr 2888375342], length 1250
+1796913039.075831 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [.], ack 7116, win 501, options [nop,nop,TS val 2888375436 ecr 3245433391], length 0
+1796913039.180182 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [P.], seq 7116:8366, ack 394, win 506, options [nop,nop,TS val 3245433485 ecr 2888375436], length 1250
+1796913039.180205 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [.], ack 8366, win 501, options [nop,nop,TS val 2888375540 ecr 3245433485], length 0
+1796913039.277604 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [P.], seq 8366:9616, ack 394, win 506, options [nop,nop,TS val 3245433589 ecr 2888375540], length 1250
+1796913039.277646 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [.], ack 9616, win 501, options [nop,nop,TS val 2888375637 ecr 3245433589], length 0
+1796913039.382616 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [P.], seq 9616:10866, ack 394, win 506, options [nop,nop,TS val 3245433687 ecr 2888375637], length 1250
+1796913039.382638 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [.], ack 10866, win 501, options [nop,nop,TS val 2888375742 ecr 3245433687], length 0
+1796913039.487776 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [P.], seq 10866:12116, ack 394, win 506, options [nop,nop,TS val 3245433791 ecr 2888375742], length 1250
+1796913039.487798 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [.], ack 12116, win 501, options [nop,nop,TS val 2888375848 ecr 3245433791], length 0
+1796913039.582786 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [P.], seq 12116:13366, ack 394, win 506, options [nop,nop,TS val 3245433897 ecr 2888375848], length 1250
+1796913039.582810 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [.], ack 13366, win 501, options [nop,nop,TS val 2888375943 ecr 3245433897], length 0
+1796913039.674834 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [P.], seq 13366:14616, ack 394, win 506, options [nop,nop,TS val 3245433992 ecr 2888375943], length 1250
+1796913039.674854 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [.], ack 14616, win 501, options [nop,nop,TS val 2888376035 ecr 3245433992], length 0
+1796913039.776662 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [P.], seq 14616:15866, ack 394, win 506, options [nop,nop,TS val 3245434084 ecr 2888376035], length 1250
+1796913039.776685 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [.], ack 15866, win 501, options [nop,nop,TS val 2888376136 ecr 3245434084], length 0
+1796913039.873944 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [P.], seq 15866:17116, ack 394, win 506, options [nop,nop,TS val 3245434186 ecr 2888376136], length 1250
+1796913039.873972 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [.], ack 17116, win 501, options [nop,nop,TS val 2888376234 ecr 3245434186], length 0
+1796913039.966097 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [P.], seq 17116:17741, ack 394, win 506, options [nop,nop,TS val 3245434283 ecr 2888376234], length 625
+1796913039.966122 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [.], ack 17741, win 501, options [nop,nop,TS val 2888376326 ecr 3245434283], length 0
+1796913040.074764 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [P.], seq 17741:18991, ack 394, win 506, options [nop,nop,TS val 3245434375 ecr 2888376326], length 1250
+1796913040.074847 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [.], ack 18991, win 501, options [nop,nop,TS val 2888376435 ecr 3245434375], length 0
+1796913040.174914 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [.], seq 18991:20439, ack 394, win 506, options [nop,nop,TS val 3245434483 ecr 2888376326], length 1448
+1796913040.176781 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [P.], seq 20439:20866, ack 394, win 506, options [nop,nop,TS val 3245434484 ecr 2888376435], length 427
+1796913040.176795 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [.], ack 20866, win 501, options [nop,nop,TS val 2888376537 ecr 3245434483], length 0
+1796913040.277979 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [P.], seq 20866:22116, ack 394, win 506, options [nop,nop,TS val 3245434586 ecr 2888376537], length 1250
+1796913040.278103 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [.], ack 22116, win 501, options [nop,nop,TS val 2888376638 ecr 3245434586], length 0
+1796913040.371774 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [P.], seq 22116:23366, ack 394, win 506, options [nop,nop,TS val 3245434687 ecr 2888376638], length 1250
+1796913040.415953 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [.], ack 23366, win 501, options [nop,nop,TS val 2888376776 ecr 3245434687], length 0
+1796913040.506830 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [P.], seq 23366:24616, ack 394, win 506, options [nop,nop,TS val 3245434825 ecr 2888376776], length 1250
+1796913040.506931 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [.], ack 24616, win 501, options [nop,nop,TS val 2888376867 ecr 3245434825], length 0
+1796913040.612009 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [P.], seq 24616:25866, ack 394, win 506, options [nop,nop,TS val 3245434916 ecr 2888376867], length 1250
+1796913040.612159 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [.], ack 25866, win 501, options [nop,nop,TS val 2888376972 ecr 3245434916], length 0
+1796913040.707058 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [P.], seq 25866:27116, ack 394, win 506, options [nop,nop,TS val 3245435021 ecr 2888376972], length 1250
+1796913040.707187 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [.], ack 27116, win 501, options [nop,nop,TS val 2888377067 ecr 3245435021], length 0
+1796913040.799587 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [P.], seq 27116:28366, ack 394, win 506, options [nop,nop,TS val 3245435116 ecr 2888377067], length 1250
+1796913040.799720 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [.], ack 28366, win 501, options [nop,nop,TS val 2888377160 ecr 3245435116], length 0
+1796913040.902001 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [P.], seq 28366:29616, ack 394, win 506, options [nop,nop,TS val 3245435209 ecr 2888377160], length 1250
+1796913040.902190 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [.], ack 29616, win 501, options [nop,nop,TS val 2888377262 ecr 3245435209], length 0
+1796913040.996016 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [P.], seq 29616:30866, ack 394, win 506, options [nop,nop,TS val 3245435311 ecr 2888377262], length 1250
+1796913040.996273 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [.], ack 30866, win 501, options [nop,nop,TS val 2888377356 ecr 3245435311], length 0
+1796913041.101013 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [P.], seq 30866:32116, ack 394, win 506, options [nop,nop,TS val 3245435405 ecr 2888377356], length 1250
+1796913041.101255 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [.], ack 32116, win 501, options [nop,nop,TS val 2888377461 ecr 3245435405], length 0
+1796913041.202490 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [P.], seq 32116:33366, ack 394, win 506, options [nop,nop,TS val 3245435510 ecr 2888377461], length 1250
+1796913041.202667 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [.], ack 33366, win 501, options [nop,nop,TS val 2888377562 ecr 3245435510], length 0
+1796913041.225826 IP 10.9.0.2.54996 > 10.9.0.1.18703: Flags [S], seq 2032907915, win 64240, options [mss 1460,sackOK,TS val 2888377586 ecr 0,nop,wscale 7], length 0
+1796913041.300548 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [P.], seq 33366:34616, ack 394, win 506, options [nop,nop,TS val 3245435611 ecr 2888377562], length 1250
+1796913041.300641 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [.], ack 34616, win 501, options [nop,nop,TS val 2888377660 ecr 3245435611], length 0
+1796913041.318734 IP 10.9.0.1.18703 > 10.9.0.2.54996: Flags [S.], seq 1576553519, ack 2032907916, win 65160, options [mss 1460,sackOK,TS val 3245435635 ecr 2888377586,nop,wscale 7], length 0
+1796913041.318775 IP 10.9.0.2.54996 > 10.9.0.1.18703: Flags [.], ack 1, win 502, options [nop,nop,TS val 2888377679 ecr 3245435635], length 0
+1796913041.319451 IP 10.9.0.2.54996 > 10.9.0.1.18703: Flags [P.], seq 1:443, ack 1, win 502, options [nop,nop,TS val 2888377679 ecr 3245435635], length 442
+1796913041.319513 IP 10.9.0.2.54996 > 10.9.0.1.18703: Flags [P.], seq 443:1327, ack 1, win 502, options [nop,nop,TS val 2888377679 ecr 3245435635], length 884
+1796913041.394352 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [P.], seq 34616:35866, ack 394, win 506, options [nop,nop,TS val 3245435709 ecr 2888377660], length 1250
+1796913041.394431 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [.], ack 35866, win 501, options [nop,nop,TS val 2888377754 ecr 3245435709], length 0
+1796913041.415493 IP 10.9.0.1.18703 > 10.9.0.2.54996: Flags [P.], seq 1:121, ack 1327, win 501, options [nop,nop,TS val 3245435731 ecr 2888377679], length 120
+1796913041.415561 IP 10.9.0.2.54996 > 10.9.0.1.18703: Flags [.], ack 121, win 502, options [nop,nop,TS val 2888377775 ecr 3245435731], length 0
+1796913041.424547 IP 10.9.0.1.18703 > 10.9.0.2.54996: Flags [.], ack 1327, win 500, options [nop,nop,TS val 3245435728 ecr 2888377679], length 0
+1796913041.424572 IP 10.9.0.2.54996 > 10.9.0.1.18703: Flags [.], ack 121, win 502, options [nop,nop,TS val 2888377784 ecr 3245435731], length 0
+1796913041.426967 IP 10.9.0.1.18703 > 10.9.0.2.54996: Flags [.], ack 443, win 506, options [nop,nop,TS val 3245435728 ecr 2888377679], length 0
+1796913041.491260 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [P.], seq 35866:37116, ack 394, win 506, options [nop,nop,TS val 3245435803 ecr 2888377754], length 1250
+1796913041.491428 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [.], ack 37116, win 501, options [nop,nop,TS val 2888377851 ecr 3245435803], length 0
+1796913041.580039 IP 10.9.0.2.54996 > 10.9.0.1.18703: Flags [F.], seq 1327, ack 121, win 502, options [nop,nop,TS val 2888377940 ecr 3245435731], length 0
+1796913041.580076 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [F.], seq 394, ack 37116, win 501, options [nop,nop,TS val 2888377940 ecr 3245435803], length 0
+1796913041.597598 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [P.], seq 37116:38366, ack 394, win 506, options [nop,nop,TS val 3245435900 ecr 2888377851], length 1250
+1796913041.597632 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [R], seq 423676189, win 0, length 0
+1796913041.669090 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [FP.], seq 38366:39616, ack 394, win 506, options [nop,nop,TS val 3245435986 ecr 2888377851], length 1250
+1796913041.669119 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [R], seq 423676189, win 0, length 0
+1796913041.672347 IP 10.9.0.1.18703 > 10.9.0.2.54996: Flags [F.], seq 121, ack 1327, win 501, options [nop,nop,TS val 3245435986 ecr 2888377784], length 0
+1796913041.672378 IP 10.9.0.2.54996 > 10.9.0.1.18703: Flags [.], ack 122, win 502, options [nop,nop,TS val 2888378032 ecr 3245435986], length 0
+1796913041.672579 IP 10.9.0.1.18703 > 10.9.0.2.54996: Flags [.], ack 1328, win 501, options [nop,nop,TS val 3245435989 ecr 2888377940], length 0
+1796913041.672687 IP 10.9.0.1.18703 > 10.9.0.2.54984: Flags [.], ack 395, win 506, options [nop,nop,TS val 3245435989 ecr 2888377940], length 0
+1796913041.672699 IP 10.9.0.2.54984 > 10.9.0.1.18703: Flags [R], seq 423676190, win 0, length 0
+

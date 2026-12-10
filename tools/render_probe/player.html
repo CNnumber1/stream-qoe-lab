@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>ttff-probe</title>
+<style>html,body{margin:0;background:#111}video{width:100vw;height:100vh;object-fit:contain}</style>
+</head>
+<body>
+<video id="v" muted playsinline preload="none"></video>
+<script>
+(function () {
+  const q = new URLSearchParams(location.search);
+  const src = q.get('src');
+  const v = document.getElementById('v');
+  const now = () => performance.now();
+  const rec = { src: src, ua: navigator.userAgent, marks: {}, events: [], ok: false, error: null };
+  let t0 = null;          // 用户点击等价时刻：浏览器就绪后才赋值
+  if (!v.requestVideoFrameCallback) { rec.error = 'no_rVFC'; return finish(); }
+
+  function mark(name) {
+    if (t0 === null) return;
+    if (rec.marks[name] === undefined) {
+      rec.marks[name] = now();
+      rec.events.push([name, +(now() - t0).toFixed(2)]);
+    }
+  }
+
+  function finish(extra) {
+    if (rec.done) return;
+    rec.done = true;
+    Object.assign(rec, extra || {});
+    const body = JSON.stringify(rec);
+    try { navigator.sendBeacon('/report', new Blob([body], { type: 'application/json' })); }
+    catch (e) { fetch('/report', { method: 'POST', body: body, keepalive: true }); }
+    document.title = 'done:' + (rec.ok ? 'ok' : 'fail');
+  }
+
+  ['loadstart','progress','loadedmetadata','loadeddata','canplay','playing','resize']
+    .forEach(n => v.addEventListener(n, () => mark(n)));
+  v.addEventListener('error', () => {
+    const e = v.error;
+    rec.error = e ? (e.code + ':' + e.message) : 'unknown';
+    finish({ ok: false });
+  });
+
+  v.requestVideoFrameCallback(function (t, meta) {
+    // 首次回调 = 第一帧已进入呈现管线（合成器提交），不是解码返回
+    rec.marks.rvfc1 = now();
+    rec.rvfc = {
+      mediaTime: +t.toFixed(2),
+      presentationTime: +meta.presentationTime.toFixed(2),
+      expectedDisplayTime: +meta.expectedDisplayTime.toFixed(2),
+      presentedFrames: meta.presentedFrames,
+      width: meta.width, height: meta.height,
+      processingDuration: meta.processingDuration
+    };
+    rec.derived = {
+      ttff_render_ms: +(now() - t0).toFixed(2),
+      ttff_compositor_ms: +(meta.expectedDisplayTime - t0).toFixed(2),
+      decode_ready_ms: rec.marks.loadeddata !== undefined ? +(rec.marks.loadeddata - t0).toFixed(2) : null,
+      playing_ms: rec.marks.playing !== undefined ? +(rec.marks.playing - t0).toFixed(2) : null,
+      nav_to_click_ms: +(t0).toFixed(2)
+    };
+    finish({ ok: true });
+    v.pause();
+  });
+
+  function startPlayback() {
+    // 浏览器已就绪（readyState complete + 2 帧 + 300ms 静默）后再计时，
+    // 避免把 Chrome 冷启动开销算进 TTFF
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
+      t0 = now();
+      rec.marks.t0 = t0;
+      v.src = src;
+      const p = v.play();
+      if (p && p.catch) p.catch(err => { rec.error = 'play:' + err.message; });
+    }, 300)));
+  }
+
+  if (document.readyState === 'complete') startPlayback();
+  else window.addEventListener('load', startPlayback);
+
+  setTimeout(() => { if (!rec.done) { rec.error = rec.error || 'timeout_25s'; finish({ ok: false }); } }, 25000);
+})();
+</script>
+</body>
+</html>

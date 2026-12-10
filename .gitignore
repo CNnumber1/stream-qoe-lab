@@ -36,3 +36,8 @@ cov.txt
 # 结论记录在 docs/VERIFICATION_v0.3.md，pcap 本体不入库。
 reports/pcap/
 *.pcapng
+
+# ---- v0.7 本地跑测临时 ----
+temp/
+temp_pytest*.txt
+temp_*.txt

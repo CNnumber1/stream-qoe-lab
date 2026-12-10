@@ -1,0 +1,234 @@
+"""TTFF 渲染侧探针 runner：按「素材 x 限速档 x 重复次数」批量驱动无头浏览器。
+
+## 测量口径（写死，便于复核）
+
+以页面在浏览器就绪后设置 `video.src` 并调用 `play()` 的时刻为 t0（"播放请求"）：
+
+- `ttff_render_ms`     = 首帧 `requestVideoFrameCallback` 回调 - t0
+                        首帧进入呈现管线（合成器已接收该帧）的墙钟时刻
+- `ttff_compositor_ms` = `meta.expectedDisplayTime` - t0
+                        合成器预计上屏时刻，不含显示器刷新相位
+- `decode_ready_ms`    = `loadeddata` - t0
+                        解码侧首帧就绪，**不是**呈现侧指标，缺失时为空
+- `playing_ms`         = `playing` - t0
+
+以上三项均为「进程内 / 容器内渲染侧」测量，**不等价于显示器物理出光**，
+也不等价于真实用户设备上的 TTFF。对外只能称「容器化无头客户端呈现 TTFF」。
+
+## 为什么不把 decode_ready 当 TTFF
+
+低码率档下 `loadeddata` 常常完全不触发（首帧解码完成早于该事件轮询），
+用解码侧事件替代呈现侧会系统性低估起播延迟，见 docs/FINDINGS_v0.7.md 第 3 节。
+
+## 首关键帧字节数
+
+每个素材额外用 ffprobe 记录首个关键帧（I 帧）尺寸与文件总字节数。
+v0.7 的实测结论是：**起播延迟主要由「起播所需字节数」决定，而后者与首关键帧大小强相关**，
+与平均码率只有弱相关。因此该列不是装饰信息，是解释 TTFF 差异的主变量。
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import os
+import shutil
+import socket
+import subprocess
+import sys
+import time
+import uuid
+from pathlib import Path
+
+DEFAULT_CHROME_CANDIDATES = [
+    os.environ.get("RENDER_PROBE_CHROME", ""),
+    r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+    r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+    "/usr/bin/google-chrome",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+]
+
+
+def resolve_chrome(explicit: str | None) -> str:
+    for c in ([explicit] if explicit else []) + DEFAULT_CHROME_CANDIDATES:
+        if c and os.path.isfile(c):
+            return c
+    raise SystemExit(
+        "找不到 Chrome/Chromium，可显式传 --chrome，或设置环境变量 RENDER_PROBE_CHROME"
+    )
+
+
+def probe_first_keyframe(ffprobe: str | None, path: Path) -> tuple[int | None, int]:
+    """返回 (首关键帧字节数, 文件字节数)。ffprobe 不可用时首帧为 None。"""
+    size = path.stat().st_size
+    if not ffprobe or not os.path.isfile(ffprobe):
+        return None, size
+    try:
+        out = subprocess.run(
+            [ffprobe, "-v", "error", "-select_streams", "v:0",
+             "-show_entries", "packet=size,flags", "-of", "csv=p=0", str(path)],
+            capture_output=True, text=True, timeout=120,
+        ).stdout
+    except Exception:
+        return None, size
+    for line in out.splitlines():
+        parts = line.split(",")
+        if len(parts) >= 2 and "K" in parts[1]:
+            try:
+                return int(parts[0]), size
+            except ValueError:
+                break
+    return None, size
+
+
+def wait_port(port: int, timeout: float = 15.0) -> bool:
+    end = time.time() + timeout
+    while time.time() < end:
+        with socket.socket() as s:
+            s.settimeout(0.3)
+            if s.connect_ex(("127.0.0.1", port)) == 0:
+                return True
+        time.sleep(0.1)
+    return False
+
+
+def kill_tree(pid: int) -> None:
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(pid)],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    else:
+        try:
+            os.killpg(os.getpgid(pid), 9)
+        except Exception:
+            pass
+
+
+def run_once(py, server_py, root, media, kbps, port, result, profile,
+             chrome, timeout=30, netem=None):
+    if result.exists():
+        result.unlink()
+    srv = subprocess.Popen(
+        [py, str(server_py), "--port", str(port), "--root", str(root),
+         "--kbps", str(kbps), "--result", str(result)],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    chrome_proc = None
+    try:
+        if not wait_port(port):
+            return {"ok": False, "error": "server_port_timeout"}
+        url = f"http://127.0.0.1:{port}/?src=/media/{media}"
+        if netem:
+            url += f"&netem={netem}"
+        chrome_proc = subprocess.Popen(
+            [chrome, "--headless=new", "--use-angle=swiftshader",
+             "--autoplay-policy=no-user-gesture-required", "--mute-audio",
+             "--no-first-run", "--disable-extensions", "--disable-sync",
+             "--disable-background-networking", "--disable-component-update",
+             "--disable-default-apps", "--no-default-browser-check",
+             f"--user-data-dir={profile}", url],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            preexec_fn=(None if os.name == "nt" else os.setsid),
+        )
+        end = time.time() + timeout
+        while time.time() < end:
+            if result.exists():
+                time.sleep(0.15)
+                try:
+                    return json.loads(result.read_text(encoding="utf-8"))
+                except json.JSONDecodeError:
+                    pass
+            time.sleep(0.15)
+        return {"ok": False, "error": "page_timeout"}
+    finally:
+        if chrome_proc is not None:
+            kill_tree(chrome_proc.pid)
+        srv.terminate()
+        try:
+            srv.wait(timeout=5)
+        except Exception:
+            srv.kill()
+        time.sleep(0.3)
+
+
+COLUMNS = [
+    "media", "kbps_limit", "rep", "ok", "error",
+    "ttff_render_ms", "ttff_compositor_ms", "decode_ready_ms", "playing_ms",
+    "first_kf_bytes", "media_bytes", "netem",
+    "presentedFrames", "nav_to_click_ms",
+]
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--py", default=sys.executable)
+    ap.add_argument("--server", default=str(Path(__file__).with_name("server.py")))
+    ap.add_argument("--root", required=True, help="素材根目录")
+    ap.add_argument("--out", required=True, help="输出目录")
+    ap.add_argument("--media", nargs="+", required=True)
+    ap.add_argument("--kbps", nargs="+", type=int, default=[0, 1000])
+    ap.add_argument("--reps", type=int, default=2)
+    ap.add_argument("--tag", default="batch09_ttff")
+    ap.add_argument("--port-start", type=int, default=18100)
+    ap.add_argument("--chrome", default=None)
+    ap.add_argument("--ffprobe", default=os.environ.get("RENDER_PROBE_FFPROBE"))
+    ap.add_argument("--netem", default="", help="注入到页面 URL 的环境标注，如 netem:100kbps,20ms")
+    ap.add_argument("--timeout", type=float, default=30.0)
+    a = ap.parse_args()
+
+    chrome = resolve_chrome(a.chrome)
+    root = Path(a.root)
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    prof_parent = out / "_profiles"
+    prof_parent.mkdir(exist_ok=True)
+
+    kf_cache: dict[str, tuple[int | None, int]] = {}
+    rows = []
+    port = a.port_start
+    n = 0
+    for media in a.media:
+        if media not in kf_cache:
+            kf_cache[media] = probe_first_keyframe(a.ffprobe, root / media)
+        kf, nbytes = kf_cache[media]
+        for kbps in a.kbps:
+            for rep in range(1, a.reps + 1):
+                n += 1
+                port += 1
+                profile = prof_parent / f"p{port}_{uuid.uuid4().hex[:8]}"
+                result = out / f"raw_{port}.json"
+                r = run_once(a.py, Path(a.server), root, media, kbps, port,
+                             result, profile, chrome, a.timeout, a.netem)
+                d = r.get("derived") or {}
+                rows.append({
+                    "media": media,
+                    "kbps_limit": kbps,
+                    "rep": rep,
+                    "ok": r.get("ok"),
+                    "error": r.get("error") or "",
+                    "ttff_render_ms": d.get("ttff_render_ms"),
+                    "ttff_compositor_ms": d.get("ttff_compositor_ms"),
+                    "decode_ready_ms": d.get("decode_ready_ms"),
+                    "playing_ms": d.get("playing_ms"),
+                    "first_kf_bytes": kf,
+                    "media_bytes": nbytes,
+                    "netem": a.netem,
+                    "presentedFrames": (r.get("rvfc") or {}).get("presentedFrames"),
+                    "nav_to_click_ms": d.get("nav_to_click_ms"),
+                })
+                print(f"[{n}] {media} limit={kbps}k rep={rep} -> "
+                      f"render={d.get('ttff_render_ms')} "
+                      f"comp={d.get('ttff_compositor_ms')} "
+                      f"decode={d.get('decode_ready_ms')} "
+                      f"kf={kf} ok={r.get('ok')} err={r.get('error')}", flush=True)
+
+    csv_path = out / f"{a.tag}.csv"
+    with csv_path.open("w", newline="", encoding="utf-8-sig") as f:
+        w = csv.DictWriter(f, fieldnames=COLUMNS)
+        w.writeheader()
+        w.writerows(rows)
+    print(f"\nCSV: {csv_path}")
+
+
+if __name__ == "__main__":
+    main()

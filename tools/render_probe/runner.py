@@ -32,6 +32,7 @@ import argparse
 import csv
 import json
 import os
+import shlex
 import shutil
 import socket
 import subprocess
@@ -82,12 +83,12 @@ def probe_first_keyframe(ffprobe: str | None, path: Path) -> tuple[int | None, i
     return None, size
 
 
-def wait_port(port: int, timeout: float = 15.0) -> bool:
+def wait_port(port: int, timeout: float = 15.0, host: str = "127.0.0.1") -> bool:
     end = time.time() + timeout
     while time.time() < end:
         with socket.socket() as s:
             s.settimeout(0.3)
-            if s.connect_ex(("127.0.0.1", port)) == 0:
+            if s.connect_ex((host, port)) == 0:
                 return True
         time.sleep(0.1)
     return False
@@ -157,28 +158,36 @@ def purge_profile(profile) -> int:
 
 
 def run_once(py, server_py, root, media, kbps, port, result, profile,
-             chrome, timeout=30, netem=None, keep_profile=False):
+             chrome, timeout=30, netem=None, keep_profile=False,
+             host="127.0.0.1", chrome_wrap=None):
     if result.exists():
         result.unlink()
     srv = subprocess.Popen(
-        [py, str(server_py), "--port", str(port), "--root", str(root),
-         "--kbps", str(kbps), "--result", str(result)],
+        [py, str(server_py), "--host", host, "--port", str(port),
+         "--root", str(root), "--kbps", str(kbps), "--result", str(result)],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
     chrome_proc = None
     try:
-        if not wait_port(port):
+        if not wait_port(port, host=host):
             return {"ok": False, "error": "server_port_timeout"}
-        url = f"http://127.0.0.1:{port}/?src=/media/{media}"
+        url = f"http://{host}:{port}/?src=/media/{media}"
         if netem:
             url += f"&netem={netem}"
+        chrome_args = [chrome, "--headless=new", "--use-angle=swiftshader",
+                       "--autoplay-policy=no-user-gesture-required", "--mute-audio",
+                       "--no-first-run", "--disable-extensions", "--disable-sync",
+                       "--disable-background-networking", "--disable-component-update",
+                       "--disable-default-apps", "--no-default-browser-check",
+                       f"--user-data-dir={profile}", url]
+        # 链路整形实验需要 Chrome 进独立 netns（ip netns exec 要求 root），
+        # root 下 Chrome 自身拒绝启动，必须显式关沙箱；仅限隔离虚拟机内使用。
+        if (os.name != "nt" and hasattr(os, "geteuid") and os.geteuid() == 0):
+            chrome_args.insert(1, "--no-sandbox")
+        if chrome_wrap:
+            chrome_args = shlex.split(chrome_wrap) + chrome_args
         chrome_proc = subprocess.Popen(
-            [chrome, "--headless=new", "--use-angle=swiftshader",
-             "--autoplay-policy=no-user-gesture-required", "--mute-audio",
-             "--no-first-run", "--disable-extensions", "--disable-sync",
-             "--disable-background-networking", "--disable-component-update",
-             "--disable-default-apps", "--no-default-browser-check",
-             f"--user-data-dir={profile}", url],
+            chrome_args,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             preexec_fn=(None if os.name == "nt" else os.setsid),
         )
@@ -228,6 +237,12 @@ def main() -> None:
     ap.add_argument("--chrome", default=None)
     ap.add_argument("--ffprobe", default=os.environ.get("RENDER_PROBE_FFPROBE"))
     ap.add_argument("--netem", default="", help="注入到页面 URL 的环境标注，如 netem:100kbps,20ms")
+    ap.add_argument("--host", default="127.0.0.1",
+                    help="server 监听/页面访问地址；链路整形实验指向 veth 侧地址，"
+                         "如 10.9.0.1，让流量真正过 veth 而不是回环")
+    ap.add_argument("--chrome-wrap", default=None,
+                    help="包在 Chrome 启动命令前的包装命令，如 "
+                         "\"ip netns exec qoe\"，用于把浏览器放进独立 netns")
     ap.add_argument("--timeout", type=float, default=30.0)
     ap.add_argument("--keep-profiles", action="store_true",
                     help="保留每样本的 Chrome profile 目录（默认跑完即删，一批约 6~7GB）")
@@ -256,7 +271,7 @@ def main() -> None:
                 result = out / f"raw_{port}.json"
                 r = run_once(a.py, Path(a.server), root, media, kbps, port,
                              result, profile, chrome, a.timeout, a.netem,
-                             a.keep_profiles)
+                             a.keep_profiles, a.host, a.chrome_wrap)
                 d = r.get("derived") or {}
                 rows.append({
                     "media": media,

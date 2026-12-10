@@ -117,6 +117,9 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--host", default="127.0.0.1",
+                    help="监听地址；链路整形实验时绑到 veth 侧地址，"
+                         "让流量真正经过 veth 而不是回环")
     ap.add_argument("--port", type=int, default=18080)
     ap.add_argument("--root", default=HERE)
     ap.add_argument("--kbps", type=int, default=0, help="0 = 不限速")
@@ -127,9 +130,9 @@ def main():
     Handler.result_path = a.result
     if os.path.exists(a.result):
         os.remove(a.result)
-    srv = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
+    srv = ThreadingHTTPServer((a.host, a.port), Handler)
     srv.daemon_threads = True
-    print(f"serving port={a.port} root={a.root} kbps={a.kbps}", flush=True)
+    print(f"serving host={a.host} port={a.port} root={a.root} kbps={a.kbps}", flush=True)
     srv.serve_forever()
 
 

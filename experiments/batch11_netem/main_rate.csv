@@ -1,0 +1,11 @@
+media,n_kib_expected,rate,tags,ttff_render_ms,reps,quality_flag,note
+h264_200k_10132105415,1,100kbit,n=1,2910.8,2,ok,mean_of_reps
+h264_200k_10132105415,1,150kbit,n=1,1958.0,2,ok,mean_of_reps
+h264_600k_5010279097,2,100kbit,n=2,5750.9,2,ok,mean_of_reps
+h264_600k_5010279097,2,150kbit,n=2,3847.1,2,ok,mean_of_reps
+h264_1500k_5010279097,3,100kbit,n=3,8423.2,2,ok,mean_of_reps
+h264_1500k_5010279097,3,150kbit,n=3,5627.1,2,ok,mean_of_reps
+h264_3000k_5010279097,4,100kbit,n=4,11141.0,2,ok,mean_of_reps
+h264_3000k_5010279097,4,150kbit,n=4,7469.4,1,ok_partial,rep1_page_timeout_120s;n=4 由 100kbit 与 rep2 共同确认
+h264_3000k_9480678073,6,100kbit,n=6,16534.8,2,ok,mean_of_reps
+h264_3000k_9480678073,6,150kbit,n=6,11033.3,2,ok,mean_of_reps

@@ -1,12 +1,14 @@
 ﻿# Stream QoE Lab
 
-> **当前结论版本：`docs/FINDINGS_v0.8.md`**（2026-12-10，渲染侧 TTFF 起播字节台阶结论；RTSP 采集口径仍以 `docs/FINDINGS_v0.6.md` 为准，采集器 `COLLECTOR_VERSION = v0.4`）。
+> **当前结论版本：`docs/FINDINGS_v0.9.md`**（2026-12-10，32KiB 起播台阶在内核 netem 链路整形下复现；渲染侧量化基线仍是 `docs/FINDINGS_v0.8.md`，RTSP 采集口径仍以 `docs/FINDINGS_v0.6.md` 为准，采集器 `COLLECTOR_VERSION = v0.4`）。
 > 测量可信度验证：`docs/VERIFICATION_v0.3.md`；可信度分级：`docs/MEASUREMENT_TRUST_MATRIX.md`；
 > 指标覆盖矩阵：`reports/metric_coverage.md`。
 >
 > 正式批次：`experiments/batch05_v04`（5 档 × 5 次 × 20s = 25 次，全部 ok，统一 `--warmup 2.0`）。
 > 跨项目批次：`experiments/batch06_cross`（2 网络上限 × 2 源码率 × 2 次 × 20s = 8 次，全部 ok）。
 > 丢包批次：`experiments/batch08_udp_seed`（5 档 × 3 次 × 20s = 15 次，全部 ok，每档独立随机种子）。
+> 渲染侧基线：`experiments/batch10_extend`（12 源 × 5 档 + 6 限速档，332 条 ok）。
+> 链路整形批次：`experiments/batch11_netem`（内核 netem，5 素材 × 2 带宽档主实验 + 17 条单因素样本，Linux 侧实测）。
 >
 > **口径不可混用：**
 > - `docs/FINDINGS_v0.2.md`：v0.2 口径的历史结论（`batch02_20261208`）。其**首帧绝对值**与 v0.3 及以后不可比
@@ -23,6 +25,7 @@
 > - `docs/FINDINGS_v0.6.md`：**不改 v0.5 的任何采集口径**，新增 `src/control/rtsp_udp_relay.py`（RTSP 应用层代理 + RTP/UDP 中继），把丢包从 `planned` 变成可实测：0%/1%/3% + UDP 直连对照，中继侧实测丢包率与客户端 PTS 断裂均落盘；同时修掉丢包率口径猜测、no_relay 端口错连、三次重复共用同一种子三处缺陷。端到端丢包、burst 丢包、真实卡顿仍未做。
 > - `docs/FINDINGS_v0.7.md`：**另一条测量链路**（浏览器渲染侧，不复用上面 RTSP 采集口径）。`tools/render_probe/` 用限速 HTTP Range 服务 + 无头 Chrome 的 `requestVideoFrameCallback` 采首帧呈现时刻，`batch09_ttff` 给出低带宽样本结论（同码率不同内容 TTFF 差约 3 倍），当时把起播字节表述为「约 34KB 下限」。
 > - `docs/FINDINGS_v0.8.md`：**当前版本**。扩到 12 源 × 5 档、限速档扩到 6 档后修正 v0.7 的口径：起播字节不是「下限 + 连续上升」，而是 **32KiB 读块的整数倍台阶**（`B ≈ 31.91n + 1.00 KiB`，n=1,2,3,4,6，残差 max 4.08%），34KB 只是 n=1 档；首关键帧只能预判台阶量级，`ceil(首关键帧/32KiB)` 解释不了 n。同时修掉 runner 的 headless Chrome 孤儿进程泄漏。
+> - `docs/FINDINGS_v0.9.md`：**当前版本**。把限速从服务端应用层搬到**内核 netem**（`veth-host` egress）、服务端 `--kbps 0`，5 档素材反解 B = 34.9 / 69.7 / 102.4 / 134.5 / 201.5 KiB，台阶归属 n = 1/2/3/4/6 与 v0.8 逐条一致（B 偏差 +4.6%~+9.4%，TTFF 绝对值 +5%~+14%），排除「台阶是限速实现产物」这一替代解释。**不改 v0.8 任何测量口径**。
 > - `batch01_20261208` 的限速档位因限速器实现缺陷作废，两批对比见 `reports/batch01_vs_batch02.md`。
 
 
@@ -36,7 +39,7 @@
 
 ---
 
-## 1. 当前状态（v0.8）
+## 1. 当前状态（v0.9）
 
 | 环节 | 状态 | 说明 |
 |---|---|---|
@@ -54,10 +57,10 @@
 | P1 编码契约消费（v0.5） | 完成 | 从 `ladder_contract.json` 取 VMAF 与实测码率；契约未覆盖的档位标 `OUT_OF_CONTRACT`，质量列留空 |
 | 渲染侧首帧探针（v0.7） | 完成 | `tools/render_probe/`：HTTP Range 限速服务 + 无头 Chrome `requestVideoFrameCallback` 采首帧呈现时刻；`experiments/batch09_ttff` 低带宽基线；见 `docs/FINDINGS_v0.7.md` |
 | 起播字节台阶归因（v0.8） | **完成（修正 v0.7 口径）** | `experiments/batch10_extend`：12 源 × 5 档 + 6 限速档，台阶拟合 `B ≈ 31.91n + 1.00 KiB`，与 `32KiB/带宽` 理论台阶差 0.1~0.2%；见 `docs/FINDINGS_v0.8.md`、`reports/batch10_ttff_extend.md` |
-| 链路整形极限条件（netem） | **未做（工具已就绪）** | `tools/render_probe/netem.sh` 只是预留入口，低带宽/首包延迟/抖动丢包**尚未实测**，不得对外宣称 |
+| 链路层整形交叉验证（v0.9） | **完成（内核 netem）** | `experiments/batch11_netem`：netns + veth + `tc netem`，服务端 `--kbps 0` 不限速；台阶 n 归属与 v0.8 逐条一致，B 偏差 +4.6%~+9.4%；见 `docs/FINDINGS_v0.9.md`、`reports/batch11_netem_link.md` |
 | 实验编排与归档 | 完成 | 每次实验唯一 ID，配置/日志/指标/代理实测统计全落盘；就绪改为日志事件判定 |
 | 对照分析 | 完成 | `src/orchestrator/analyze.py`，输出 summary.csv / summary.md |
-| 自动化测试 | 完成（v0.8） | `tests/` 83 条：限速器实测吞吐、解码帧计数一致性、汇总口径不变量、标准指标覆盖矩阵、播放器模型边界与接线、跨项目选档口径、RTSP 应用层代理与 UDP 丢包计数/口径、渲染侧起播字节反解与台阶拟合边界、runner 进程/profile 清理边界；`pytest -q` 83 passed |
+| 自动化测试 | 完成（v0.9） | `tests/` 83 条：限速器实测吞吐、解码帧计数一致性、汇总口径不变量、标准指标覆盖矩阵、播放器模型边界与接线、跨项目选档口径、RTSP 应用层代理与 UDP 丢包计数/口径、渲染侧起播字节反解与台阶拟合边界、runner 进程/profile 清理边界；`pytest -q` 83 passed（Windows / Linux 两侧一致） |
 | 独立复核（网络时间线） | **未做** | 抓包受 Windows 回环 + Npcap 阻塞，见 `docs/VERIFICATION_v0.3.md` 第 5 节 |
 | 独立复核（首帧时间口径） | **未做** | 需独立播放器（mpv/GStreamer）交叉验证 |
 
@@ -102,6 +105,8 @@ StreamQoELab/
 ├─ tools/
 │  ├─ verify_decoder.py         # 已知帧数合成源对照 ffprobe，校验采集器帧计数
 │  ├─ capture_once.py           # 抓包（依赖 Npcap，当前环境阻塞）
+│  ├─ render_probe/             # 渲染侧首帧探针（v0.7~v0.9）：server.py / player.html / runner.py / analyze.py /
+│  │                           #   netem.sh（容器内 eth0 整形）/ netem_lab.sh（netns+veth 整形，v0.9 实测所用）
 │  └─ mediamtx/                 # MediaMTX v1.22.1
 ├─ reports/                     # 对外报告（decoder_verification.md/json、metric_coverage.md）与 archive/（根目录旧临时输出归档）
 ├─ tests/                       # pytest：限速器实测吞吐 / 解码帧计数一致性 / 汇总口径不变量 / 指标覆盖矩阵
@@ -155,7 +160,7 @@ python tools/verify_decoder.py
 
 ```powershell
 python -m pip install -r requirements-dev.txt
-python -m pytest -q          # 62 passed
+python -m pytest -q          # 83 passed
 ```
 
 若在受限环境下报 `PermissionError: ...\pytest-current`（pytest 收尾清理系统 Temp 被拒），
@@ -173,6 +178,26 @@ python -m pytest -q          # 62 passed
 | `tests/test_select_rung.py` | 目标码率只从文件名解析、契约查找精确匹配不插值、缺质量值不得当 0、无约束时不给结论、契约覆盖不到的档位不得报成「满足」 | 选档表最容易出的错不是算错，而是把"网络跑得动"读成"这档更好"——缺一个质量数字就悄悄变成推荐 |
 
 素材 `media/src_1080p30_10s.mp4` 与两条 `src_konvid_*` 不入库，缺失时相关测试与档位会 skip / 提前报错而不是假装通过。
+
+### 4.5 内核 netem 链路整形（Linux，v0.9）
+
+把限速放到链路层（服务端应用层限速必须关掉，避免两层叠加）：
+
+```bash
+sudo tools/render_probe/netem_lab.sh up                    # 建 netns qoe + veth（10.9.0.1 / 10.9.0.2）
+sudo tools/render_probe/netem_lab.sh apply --rate 100kbit --delay "20ms 10ms"
+
+python tools/render_probe/server.py --root <素材目录> --port 18100 --host 10.9.0.1 --kbps 0
+python tools/render_probe/runner.py --root <素材目录> --out <输出目录> \
+  --media h264_200k_10132105415.mp4 --kbps 0 --reps 2 --port-start 18200 \
+  --host 10.9.0.1 --chrome-wrap 'ip netns exec qoe' --ffprobe /usr/bin/ffprobe
+
+sudo tools/render_probe/netem_lab.sh down                  # 收尾：拆 netns + veth
+```
+
+判据是 qdisc 计数器有真实包量（`tc -s qdisc show dev veth-host`），不是「命令没报错」；
+宿主管理网卡（`ens32` / SSH）不受影响。完整设计与数据见 `docs/FINDINGS_v0.9.md`、
+`experiments/batch11_netem/README.md`。
 
 ---
 
@@ -298,7 +323,8 @@ python src/orchestrator/analyze.py --coverage --batch batch03_v03
    `docs/VERIFICATION_v0.3.md` 第 3 节。
 6. **无网络时间线证据**：抓包受 Windows 回环 + Npcap 阻塞，`delay_200` 的"4 次往返"仍是假设，
    不是已证实的归因。
-7. **单机回环**：服务端与客户端在同一台机器，回环网络没有真实链路特征，绝对时延数值不可外推到真实网络。
+7. **单机回环 / 单机虚拟链路**：服务端与客户端在同一台机器。v0.9 的 netem 链路走 netns + veth，
+   虽然把限速搬到链路层，但仍是单机虚拟链路，没有真实链路特征，绝对时延数值不可外推到真实网络。
 8. **时延施加粒度**：代理按 64KB 数据块施加延迟，不是按包，与 Linux netem 的按包延迟语义不同。
 9. **跨项目对照内容单一**：v0.5 的码率对照只用了 1 条 KoNViD 序列，而 P1 契约是 6 条序列的均值，两侧样本量不对等。
 10. **编码契约覆盖窄**：契约只到 1500 kbps，3000k 档没有契约点。选档表在这段留空并标 `OUT_OF_CONTRACT`，不外推、不插值——要覆盖就回 P1 扩契约，不能在本项目补推断值。
@@ -316,7 +342,7 @@ python src/orchestrator/analyze.py --coverage --batch batch03_v03
    延迟类劣化推高首帧延迟、稳态帧率接近满帧；带宽类劣化压低稳态帧率、首帧延迟接近基线；
    且 rate_2000 档的 `server_discard_frames` 显著大于 0，normal 档为 0。
 5. 首帧**绝对数值**不要求与历史批次一致（受 GOP 相位支配），只要求同批次内档间关系一致。
-6. 跑 `python -m pytest -q`，42 条通过（素材缺失时帧计数那 2 条为 skip，不算通过）；
+6. 跑 `python -m pytest -q`，83 条通过（素材缺失时帧计数那 2 条为 skip，不算通过）；
    并用 `--coverage` 刷新标准指标覆盖矩阵，确认「未测」项没有被悄悄改成估算值。
 7. 跨项目打通：先在 P1 跑 `export-contract` 得到 `ladder_contract.json`，再跑 `select_rung.py --batch batch06_cross`。
    应看到 2Mbps + 3000k 档交付率显著低于其余三档（约 0.57 vs 0.94），且该档质量列在契约覆盖前必须为空。

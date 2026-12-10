@@ -1,0 +1,18 @@
+group,phase,netem,media,rep,ttff_render_ms,quality_flag,note
+delay,delay_0ms,none,h264_200k_8688311915,1,2615.9,ok,baseline_no_qdisc
+delay,delay_0ms,none,h264_200k_8688311915,2,2641.4,ok,baseline_no_qdisc
+delay,delay_20ms,delay 20ms 10ms,h264_200k_8688311915,1,2646.7,ok,
+delay,delay_20ms,delay 20ms 10ms,h264_200k_8688311915,2,2626.8,ok,
+delay,delay_50ms,delay 50ms 10ms,h264_200k_8688311915,1,2718.3,ok,
+delay,delay_50ms,delay 50ms 10ms,h264_200k_8688311915,2,2708.8,ok,
+delay,delay_100ms,delay 100ms 10ms,h264_200k_8688311915,1,2821.2,ok,
+delay,delay_100ms,delay 100ms 10ms,h264_200k_8688311915,2,2734.0,ok,
+loss,loss_1pct,loss 1%,h264_200k_8688311915,1,2673.0,ok,qdisc_drop_3_of_237
+loss,loss_1pct,loss 1%,h264_200k_8688311915,2,2670.8,ok,qdisc_drop_3_of_237
+loss,loss_1pct,loss 1%,h264_200k_8688311915,3,2670.8,ok,qdisc_drop_3_of_237
+loss,loss_2pct,loss 2%,h264_200k_8688311915,1,2632.0,ok,qdisc_drop_2_of_235
+loss,loss_2pct,loss 2%,h264_200k_8688311915,2,2645.4,ok,qdisc_drop_2_of_235
+loss,loss_2pct,loss 2%,h264_200k_8688311915,3,2649.6,ok,qdisc_drop_2_of_235
+loss,loss_5pct,loss 5%,h264_200k_8688311915,1,2621.6,ok,qdisc_drop_17_of_228
+loss,loss_5pct,loss 5%,h264_200k_8688311915,2,2633.1,ok,qdisc_drop_17_of_228
+loss,loss_5pct,loss 5%,h264_200k_8688311915,3,3283.4,ok_heavy_tail,qdisc_drop_17_of_228;单点 RTO 级惩罚

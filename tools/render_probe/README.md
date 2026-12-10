@@ -23,12 +23,13 @@
 
 | 文件 | 作用 |
 |---|---|
-| `server.py` | 受限带宽点播服务：支持 Range 206、`--kbps` 平均码率限速（50ms 时间片）、`POST /report` 回收页面结果 |
+| `server.py` | 受限带宽点播服务：支持 Range 206、`--kbps` 平均码率限速（50ms 时间片）、`--host` 绑定监听地址（v0.9）、`POST /report` 回收页面结果 |
 | `player.html` | 探针页：`preload=none`，就绪后设置 `src`+`play()` 作为 t0，用 `requestVideoFrameCallback` 取首帧呈现回调 |
-| `runner.py` | 批量驱动：素材 × 限速档 × 重复次数，逐个起服务 + 无头 Chrome，输出 CSV |
+| `runner.py` | 批量驱动：素材 × 限速档 × 重复次数，逐个起服务 + 无头 Chrome，输出 CSV；v0.9 增 `--host`、`--chrome-wrap`（如 `ip netns exec qoe`，root 下自动补 `--no-sandbox`） |
 | `analyze.py` | 多份 CSV 聚合为 summary.csv / summary.md，并反解「起播所需字节数」 |
 | `Dockerfile` | 容器化环境（chromium + SwiftShader + ffmpeg + iproute2） |
-| `netem.sh` | 链路级整形（预留；v0.7 批次未使用） |
+| `netem.sh` | 容器内 `eth0` 链路整形（v0.7 预留，未参与任何已发布结论） |
+| `netem_lab.sh` | **v0.9 实测所用**：宿主 netns + veth 链路整形，Chrome 进 netns，netem 挂 `veth-host` egress；`up / apply / show / clear / down` |
 
 ## 3. 快速开始
 
@@ -85,9 +86,26 @@ v0.7 结论：**起播延迟主要由「起播所需字节数」决定，与平�
 两个 1500k 素材文件都 1468KB，但首关键帧 37.8KB vs 10.3KB，TTFF 差 3.0 倍。
 详见 `docs/FINDINGS_v0.7.md`。
 
+## 6.5 链路整形链路（v0.9）
+
+首次使用先 `chmod +x netem_lab.sh`（从 Windows 侧写入的文件不带执行位）。
+
+```sh
+sudo ./netem_lab.sh up
+sudo ./netem_lab.sh apply --rate 100kbit --delay "20ms 10ms"
+python server.py --root <素材> --port 18100 --host 10.9.0.1 --kbps 0
+python runner.py  --root <素材> --out <输出> --kbps 0 --reps 2 \
+  --host 10.9.0.1 --chrome-wrap 'ip netns exec qoe' --ffprobe /usr/bin/ffprobe
+sudo ./netem_lab.sh down
+```
+
+判据是 `tc -s qdisc show dev veth-host` 的包量计数器，而不是「命令没报错」。
+宿主管理网卡（`ens32` / SSH）不受影响。详见 `docs/FINDINGS_v0.9.md`、`experiments/batch11_netem/README.md`。
+
 ## 7. 已知限制
 
-- `--kbps` 是应用层限速，不产生排队时延与突发；要研究链路队列行为需用 `netem.sh`。
+- `--kbps` 是应用层限速，不产生排队时延与突发；要研究链路队列行为用 `netem_lab.sh`（v0.9 已用它做交叉验证，见 `docs/FINDINGS_v0.9.md`）。
+- `netem_lab.sh` 只整形下行（`veth-host` egress），上行请求未整形；netem 的 `rate` 精度受内核 HZ 与 burst 影响。
 - 单机单进程串行跑，无并发竞争；并发场景未验证。
 - 只测首帧，不测卡顿 / 重缓冲 / 播放中切换码率。
 - 素材为 KoNViD-1k 真实内容重编码，`has_b_frames=2`，B 帧会推迟首帧可用时刻，

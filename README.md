@@ -1,6 +1,6 @@
 ﻿# Stream QoE Lab
 
-> **当前结论版本：`docs/FINDINGS_v0.6.md`**（2026-12-10，采集器 `COLLECTOR_VERSION = v0.4`，RTSP over UDP 真实丢包打通）。
+> **当前结论版本：`docs/FINDINGS_v0.8.md`**（2026-12-10，渲染侧 TTFF 起播字节台阶结论；RTSP 采集口径仍以 `docs/FINDINGS_v0.6.md` 为准，采集器 `COLLECTOR_VERSION = v0.4`）。
 > 测量可信度验证：`docs/VERIFICATION_v0.3.md`；可信度分级：`docs/MEASUREMENT_TRUST_MATRIX.md`；
 > 指标覆盖矩阵：`reports/metric_coverage.md`。
 >
@@ -8,7 +8,7 @@
 > 跨项目批次：`experiments/batch06_cross`（2 网络上限 × 2 源码率 × 2 次 × 20s = 8 次，全部 ok）。
 > 丢包批次：`experiments/batch08_udp_seed`（5 档 × 3 次 × 20s = 15 次，全部 ok，每档独立随机种子）。
 >
-> **五套口径不可混用：**
+> **口径不可混用：**
 > - `docs/FINDINGS_v0.2.md`：v0.2 口径的历史结论（`batch02_20261208`）。其**首帧绝对值**与 v0.3 及以后不可比
 >   （受 GOP 相位支配），但档间规律一致。
 > - `docs/FINDINGS_v0.3.md`：v0.3 口径（`batch03_v03`）。修正 B 帧尾帧丢失、增加服务端独立观测、
@@ -20,7 +20,10 @@
 >   未声明回落合成源）、两条真实内容素材、`select_rung.py` 选档查表，并与 P1 的编码契约
 >   （`ladder_contract.json`）打通，给出「源码率 vs 网络容量」的卡顿开关结论。
 >
-> - `docs/FINDINGS_v0.6.md`：当前版本。**不改 v0.5 的任何采集口径**，新增 `src/control/rtsp_udp_relay.py`（RTSP 应用层代理 + RTP/UDP 中继），把丢包从 `planned` 变成可实测：0%/1%/3% + UDP 直连对照，中继侧实测丢包率与客户端 PTS 断裂均落盘；同时修掉丢包率口径猜测、no_relay 端口错连、三次重复共用同一种子三处缺陷。端到端丢包、burst 丢包、真实卡顿仍未做。`r`n>`r`n> `batch01_20261208` 的限速档位因限速器实现缺陷作废，两批对比见 `reports/batch01_vs_batch02.md`。
+> - `docs/FINDINGS_v0.6.md`：**不改 v0.5 的任何采集口径**，新增 `src/control/rtsp_udp_relay.py`（RTSP 应用层代理 + RTP/UDP 中继），把丢包从 `planned` 变成可实测：0%/1%/3% + UDP 直连对照，中继侧实测丢包率与客户端 PTS 断裂均落盘；同时修掉丢包率口径猜测、no_relay 端口错连、三次重复共用同一种子三处缺陷。端到端丢包、burst 丢包、真实卡顿仍未做。
+> - `docs/FINDINGS_v0.7.md`：**另一条测量链路**（浏览器渲染侧，不复用上面 RTSP 采集口径）。`tools/render_probe/` 用限速 HTTP Range 服务 + 无头 Chrome 的 `requestVideoFrameCallback` 采首帧呈现时刻，`batch09_ttff` 给出低带宽样本结论（同码率不同内容 TTFF 差约 3 倍），当时把起播字节表述为「约 34KB 下限」。
+> - `docs/FINDINGS_v0.8.md`：**当前版本**。扩到 12 源 × 5 档、限速档扩到 6 档后修正 v0.7 的口径：起播字节不是「下限 + 连续上升」，而是 **32KiB 读块的整数倍台阶**（`B ≈ 31.91n + 1.00 KiB`，n=1,2,3,4,6，残差 max 4.08%），34KB 只是 n=1 档；首关键帧只能预判台阶量级，`ceil(首关键帧/32KiB)` 解释不了 n。同时修掉 runner 的 headless Chrome 孤儿进程泄漏。
+> - `batch01_20261208` 的限速档位因限速器实现缺陷作废，两批对比见 `reports/batch01_vs_batch02.md`。
 
 
 受控网络环境下的一次点播播放质量（QoE）测量与归因实验平台。
@@ -33,7 +36,7 @@
 
 ---
 
-## 1. 当前状态（v0.6）
+## 1. 当前状态（v0.8）
 
 | 环节 | 状态 | 说明 |
 |---|---|---|
@@ -49,9 +52,12 @@
 | 卡顿/重缓冲测量 | 模型推算（v0.4） | `src/orchestrator/player_model.py` 按恒定 1x 播放速率 + 起播缓冲推算，状态 `MODEL_ONLY`，**不是播放器实测**；见 `docs/FINDINGS_v0.4.md` 第 4 节 |
 | 跨项目选档查表（v0.5） | 完成 | `src/orchestrator/select_rung.py` 读 P1 契约 + 本批实测，只做精确匹配、不插值、不内置阈值；见 `docs/FINDINGS_v0.5.md` 第 4 节 |
 | P1 编码契约消费（v0.5） | 完成 | 从 `ladder_contract.json` 取 VMAF 与实测码率；契约未覆盖的档位标 `OUT_OF_CONTRACT`，质量列留空 |
+| 渲染侧首帧探针（v0.7） | 完成 | `tools/render_probe/`：HTTP Range 限速服务 + 无头 Chrome `requestVideoFrameCallback` 采首帧呈现时刻；`experiments/batch09_ttff` 低带宽基线；见 `docs/FINDINGS_v0.7.md` |
+| 起播字节台阶归因（v0.8） | **完成（修正 v0.7 口径）** | `experiments/batch10_extend`：12 源 × 5 档 + 6 限速档，台阶拟合 `B ≈ 31.91n + 1.00 KiB`，与 `32KiB/带宽` 理论台阶差 0.1~0.2%；见 `docs/FINDINGS_v0.8.md`、`reports/batch10_ttff_extend.md` |
+| 链路整形极限条件（netem） | **未做（工具已就绪）** | `tools/render_probe/netem.sh` 只是预留入口，低带宽/首包延迟/抖动丢包**尚未实测**，不得对外宣称 |
 | 实验编排与归档 | 完成 | 每次实验唯一 ID，配置/日志/指标/代理实测统计全落盘；就绪改为日志事件判定 |
 | 对照分析 | 完成 | `src/orchestrator/analyze.py`，输出 summary.csv / summary.md |
-| 自动化测试 | 完成（v0.6） | `tests/` 62 条：限速器实测吞吐、解码帧计数一致性、汇总口径不变量、标准指标覆盖矩阵、播放器模型边界与接线、跨项目选档口径、RTSP 应用层代理与 UDP 丢包计数/口径；`pytest -q` 62 passed |
+| 自动化测试 | 完成（v0.8） | `tests/` 83 条：限速器实测吞吐、解码帧计数一致性、汇总口径不变量、标准指标覆盖矩阵、播放器模型边界与接线、跨项目选档口径、RTSP 应用层代理与 UDP 丢包计数/口径、渲染侧起播字节反解与台阶拟合边界、runner 进程/profile 清理边界；`pytest -q` 83 passed |
 | 独立复核（网络时间线） | **未做** | 抓包受 Windows 回环 + Npcap 阻塞，见 `docs/VERIFICATION_v0.3.md` 第 5 节 |
 | 独立复核（首帧时间口径） | **未做** | 需独立播放器（mpv/GStreamer）交叉验证 |
 

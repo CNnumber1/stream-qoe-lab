@@ -104,8 +104,60 @@ def kill_tree(pid: int) -> None:
             pass
 
 
+def kill_by_profile(profile) -> int:
+    """按 --user-data-dir 兜底清理 headless Chrome。
+
+    Windows 上 `chrome.exe` 首个进程常作为 launcher 快速退出（拉起真实浏览器进程
+    后自身结束），此时 chrome_proc.pid 已死、进程树断开，`taskkill /T /PID` 杀不到
+    真正的浏览器与渲染进程，长时间批量跑会累积成百上千个孤儿进程，拖慢整机并让
+    后续样本超时。这里按 profile 目录（每个样本唯一）二次精确清理。
+    """
+    if os.name != "nt":
+        return 0
+    ps = (
+        "$p='" + str(profile) + "';"
+        "$n=0;"
+        "Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" | "
+        "Where-Object { $_.CommandLine -like ('*' + $p + '*') -and "
+        "$_.CommandLine -notlike '*--type=*' } | "
+        "ForEach-Object { taskkill /F /T /PID $_.ProcessId 2>$null | Out-Null; $n++ };"
+        "Write-Output $n"
+    )
+    try:
+        out = subprocess.run(
+            ["powershell", "-NoProfile", "-NonInteractive", "-Command", ps],
+            capture_output=True, text=True, timeout=30,
+        ).stdout.strip()
+        return int(out.splitlines()[-1]) if out else 0
+    except Exception:
+        return 0
+
+
+def purge_profile(profile) -> int:
+    """删掉本样本的 Chrome profile 目录，返回释放的字节数。
+
+    每个 profile 实测约 16MB（80k 个文件 / 430 个 profile ≈ 6.8GB），
+    batch10 跑完直接把实验盘吃满。结果已由 `/report` 落盘到 `raw_*.json`，
+    profile 只是浏览器运行时状态，删掉不影响任何结论；失败静默，
+    不因清理问题判样本失败。
+    """
+    p = Path(profile)
+    if not p.exists():
+        return 0
+    freed = 0
+    try:
+        freed = sum(f.stat().st_size for f in p.rglob("*") if f.is_file())
+    except OSError:
+        pass
+    try:
+        shutil.rmtree(p, ignore_errors=True)
+    except Exception:
+        pass
+    return freed
+
+
 def run_once(py, server_py, root, media, kbps, port, result, profile,
-             chrome, timeout=30, netem=None):
+             chrome, timeout=30, netem=None, keep_profile=False):
     if result.exists():
         result.unlink()
     srv = subprocess.Popen(
@@ -143,12 +195,15 @@ def run_once(py, server_py, root, media, kbps, port, result, profile,
     finally:
         if chrome_proc is not None:
             kill_tree(chrome_proc.pid)
+            kill_by_profile(profile)
         srv.terminate()
         try:
             srv.wait(timeout=5)
         except Exception:
             srv.kill()
         time.sleep(0.3)
+        if not keep_profile:
+            purge_profile(profile)
 
 
 COLUMNS = [
@@ -174,6 +229,8 @@ def main() -> None:
     ap.add_argument("--ffprobe", default=os.environ.get("RENDER_PROBE_FFPROBE"))
     ap.add_argument("--netem", default="", help="注入到页面 URL 的环境标注，如 netem:100kbps,20ms")
     ap.add_argument("--timeout", type=float, default=30.0)
+    ap.add_argument("--keep-profiles", action="store_true",
+                    help="保留每样本的 Chrome profile 目录（默认跑完即删，一批约 6~7GB）")
     a = ap.parse_args()
 
     chrome = resolve_chrome(a.chrome)
@@ -198,7 +255,8 @@ def main() -> None:
                 profile = prof_parent / f"p{port}_{uuid.uuid4().hex[:8]}"
                 result = out / f"raw_{port}.json"
                 r = run_once(a.py, Path(a.server), root, media, kbps, port,
-                             result, profile, chrome, a.timeout, a.netem)
+                             result, profile, chrome, a.timeout, a.netem,
+                             a.keep_profiles)
                 d = r.get("derived") or {}
                 rows.append({
                     "media": media,
@@ -228,6 +286,13 @@ def main() -> None:
         w.writeheader()
         w.writerows(rows)
     print(f"\nCSV: {csv_path}")
+
+    # 空壳 profile 目录本身也收掉，避免 raw/ 里留一个空 _profiles/
+    try:
+        if prof_parent.exists() and not any(prof_parent.iterdir()):
+            prof_parent.rmdir()
+    except OSError:
+        pass
 
 
 if __name__ == "__main__":

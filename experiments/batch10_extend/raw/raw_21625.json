@@ -1,0 +1,64 @@
+{
+  "src": "/media/h264_300k_5912268467.mp4",
+  "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "marks": {
+    "t0": 1139.7999999970198,
+    "loadstart": 1151.7999999970198,
+    "progress": 1500.0999999940395,
+    "resize": 3756.7000000029802,
+    "loadedmetadata": 3756.7999999970198,
+    "loadeddata": 3762.7000000029802,
+    "canplay": 3762.7000000029802,
+    "playing": 3762.8999999910593,
+    "rvfc1": 3765.0999999940395
+  },
+  "events": [
+    [
+      "loadstart",
+      12
+    ],
+    [
+      "progress",
+      360.3
+    ],
+    [
+      "resize",
+      2616.9
+    ],
+    [
+      "loadedmetadata",
+      2617
+    ],
+    [
+      "loadeddata",
+      2622.9
+    ],
+    [
+      "canplay",
+      2622.9
+    ],
+    [
+      "playing",
+      2623.1
+    ]
+  ],
+  "ok": true,
+  "error": null,
+  "rvfc": {
+    "mediaTime": 3761.2,
+    "presentationTime": 3760,
+    "expectedDisplayTime": 3760,
+    "presentedFrames": 1,
+    "width": 960,
+    "height": 540,
+    "processingDuration": 0.0031
+  },
+  "derived": {
+    "ttff_render_ms": 2625.3,
+    "ttff_compositor_ms": 2620.2,
+    "decode_ready_ms": 2622.9,
+    "playing_ms": 2623.1,
+    "nav_to_click_ms": 1139.8
+  },
+  "done": true
+}

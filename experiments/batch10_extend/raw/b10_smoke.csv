@@ -1,0 +1,2 @@
+﻿media,kbps_limit,rep,ok,error,ttff_render_ms,ttff_compositor_ms,decode_ready_ms,playing_ms,first_kf_bytes,media_bytes,netem,presentedFrames,nav_to_click_ms
+h264_3000k_9480678073.mp4,150,1,True,,10456.4,10455.8,,,118723,2787157,,1,872.7

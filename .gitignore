@@ -41,3 +41,8 @@ reports/pcap/
 temp/
 temp_pytest*.txt
 temp_*.txt
+
+# ---- v0.8 batch10_extend ----
+# 每样本一个 uuid Chrome profile，跑完即弃；只有 _profiles 目录本身是残留，
+# 不可重建的测量原始报告（raw/raw_*.json）与批量 CSV 仍然入库。
+experiments/batch10_extend/raw/_profiles/

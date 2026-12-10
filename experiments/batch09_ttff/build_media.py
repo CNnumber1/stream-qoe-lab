@@ -84,6 +84,9 @@ def main() -> None:
     ap.add_argument("--ladder", nargs="+", type=int, default=[200, 300, 600, 1500])
     ap.add_argument("--extra", nargs="*", type=int, default=[3000],
                     help="额外档位（v0.7 原来只加到 1500k，本批补 3000k 覆盖首关键帧更大的素材）")
+    ap.add_argument("--batch", default="batch09_ttff")
+    ap.add_argument("--merge", action="store_true",
+                    help="把本次结果并入已有 manifest，而不是覆盖（分批构建同一次实验时用）")
     a = ap.parse_args()
 
     out = Path(a.out)
@@ -118,11 +121,16 @@ def main() -> None:
             print(f"{dst.name}: {dst.stat().st_size} B, first_kf={assets[-1]['first_kf_bytes']}, "
                   f"bitrate={info['measured_bitrate_kbps']}k")
 
-    Path(a.manifest).write_text(
-        json.dumps({"batch": "batch09_ttff", "assets": assets},
+    mpath = Path(a.manifest)
+    if a.merge and mpath.exists():
+        old = json.loads(mpath.read_text(encoding="utf-8"))
+        keep = [x for x in old.get("assets", []) if x["file"] not in {y["file"] for y in assets}]
+        assets = keep + assets
+    mpath.write_text(
+        json.dumps({"batch": a.batch, "assets": assets},
                    ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8")
-    print(f"manifest -> {a.manifest}")
+    print(f"manifest -> {a.manifest}  ({len(assets)} assets)")
 
 
 if __name__ == "__main__":

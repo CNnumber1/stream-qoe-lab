@@ -125,7 +125,8 @@ def test_raf2_to_t0_is_300_in_all_raw():
 @pytest.mark.skipif(not os.path.isdir(RAW_DIR), reason="raw 数据未入库")
 def test_raw_inventory_and_trends():
     rows = nav.rows()
-    assert len(rows) == 63
+    # 63 = batch18(a/b/c)；batch18d 的 72 条 s_l12_* 由 tests/test_batch18d_nav.py 负责
+    assert len(rows) == 63 + 72
     curve = [r for r in rows if r["probe_ver"] == "v2" and r["stage"].startswith("s_ld_")]
     assert len(curve) == 36
     for stage in ("s_ld_d0", "s_ld_d20", "s_ld_d30", "s_ld_d50", "s_ld_d80", "s_ld_d100"):

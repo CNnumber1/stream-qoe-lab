@@ -25,11 +25,16 @@ STAGES = {
     "s_ld_d80": 80, "s_ld_d100": 100,
     "s_raf_d0": 0, "s_raf_d100": 100,
     "s_nav_d0": 0, "s_nav_d20": 20, "s_nav_d100": 100,
+    # batch18d: same media/args, 12 reps per delay point (strengthens the n=4~6 curve)
+    "s_l12_d0": 0, "s_l12_d20": 20, "s_l12_d30": 30,
+    "s_l12_d50": 50, "s_l12_d80": 80, "s_l12_d100": 100,
 }
 PROBE_VERSION = {"s_nav_d0": "v1", "s_nav_d20": "v1", "s_nav_d100": "v1",
                  "s_raf_d0": "v2", "s_raf_d100": "v2",
                  "s_ld_d0": "v2", "s_ld_d20": "v2", "s_ld_d30": "v2",
-                 "s_ld_d50": "v2", "s_ld_d80": "v2", "s_ld_d100": "v2"}
+                 "s_ld_d50": "v2", "s_ld_d80": "v2", "s_ld_d100": "v2",
+                 "s_l12_d0": "v2", "s_l12_d20": "v2", "s_l12_d30": "v2",
+                 "s_l12_d50": "v2", "s_l12_d80": "v2", "s_l12_d100": "v2"}
 
 
 def rows(raw_dir=None):
@@ -105,6 +110,7 @@ def main():
     all_rows = rows()
     # 只取 v2 探针且走完整 delay 扫描的档位做曲线
     curve = [r for r in all_rows if r["probe_ver"] == "v2" and r["stage"].startswith("s_ld_")]
+    curve12 = [r for r in all_rows if r["probe_ver"] == "v2" and r["stage"].startswith("s_l12_")]
 
     with open(os.path.join(HERE, "nav_breakdown.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(all_rows[0].keys()))
@@ -127,20 +133,27 @@ def main():
                 line += [mean(rs, k), sd(rs, k), pct(rs, k, 0.5), pct(rs, k, 0.9)]
             w.writerow(line)
 
-    print("samples=%d  curve=%d" % (len(all_rows), len(curve)))
-    for stage in ["s_ld_d0", "s_ld_d20", "s_ld_d30", "s_ld_d50", "s_ld_d80", "s_ld_d100"]:
-        rs = [r for r in curve if r["stage"] == stage]
-        if rs:
-            print("%-9s n=%d load=%6.1f req=%6.1f up=%6.1f down=%6.1f net=%6.1f probe=%6.1f nav=%6.1f" % (
-                stage, len(rs), mean(rs, "page_load_ms"), mean(rs, "req_nav_ms"),
+    def report(tag, stages, cs):
+        print("")
+        print("=== %s  n_total=%d ===" % (tag, len(cs)))
+        for stage in stages:
+            rs = [r for r in cs if r["stage"] == stage]
+            if not rs:
+                continue
+            print("%-10s n=%2d load=%6.1f(sd%5.1f) req=%6.1f up=%6.1f down=%6.1f net=%6.1f probe=%6.1f nav=%6.1f ttff=%7.1f" % (
+                stage, len(rs), mean(rs, "page_load_ms"), sd(rs, "page_load_ms"), mean(rs, "req_nav_ms"),
                 mean(rs, "up_ms"), mean(rs, "down_ms"), mean(rs, "net_load_ms"),
-                mean(rs, "probe_leg_ms"), mean(rs, "nav_to_click_ms")))
-    for k in ["page_load_ms", "req_nav_ms", "up_ms", "down_ms", "net_load_ms",
-              "ttff_render_ms", "nav_to_click_ms", "e2e_ms"]:
-        pts = [(r["delay_ms"], r[k]) for r in curve if r[k] is not None]
-        if len(pts) > 2:
-            s, i, r2 = linfit([p[0] for p in pts], [p[1] for p in pts])
-            print("%-15s slope=%.3f ms/ms_delay  icpt=%7.1f  R2=%.4f" % (k, s, i, r2))
+                mean(rs, "probe_leg_ms"), mean(rs, "nav_to_click_ms"), mean(rs, "ttff_render_ms")))
+        for k in ["page_load_ms", "req_nav_ms", "up_ms", "down_ms", "net_load_ms",
+                  "ttff_render_ms", "nav_to_click_ms", "probe_leg_ms", "e2e_ms"]:
+            pts = [(r["delay_ms"], r[k]) for r in cs if r[k] is not None]
+            if len(pts) > 2:
+                sl, ic, r2 = linfit([q[0] for q in pts], [q[1] for q in pts])
+                print("  %-15s slope=%.3f  icpt=%8.1f  R2=%.4f  n=%d" % (k, sl, ic, r2, len(pts)))
+
+    print("samples=%d  curve18=%d  curve12=%d" % (len(all_rows), len(curve), len(curve12)))
+    report("batch18 (n=4~6 per point)", ["s_ld_d0", "s_ld_d20", "s_ld_d30", "s_ld_d50", "s_ld_d80", "s_ld_d100"], curve)
+    report("batch18d (n=12 per point)", ["s_l12_d0", "s_l12_d20", "s_l12_d30", "s_l12_d50", "s_l12_d80", "s_l12_d100"], curve12)
 
 
 if __name__ == "__main__":

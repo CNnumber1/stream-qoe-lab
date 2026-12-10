@@ -1,0 +1,72 @@
+{
+  "src": "/media/h264_200k_8688311915.mp4",
+  "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "marks": {
+    "raf1": 305.30000000074506,
+    "raf2": 306.6000000014901,
+    "t0": 606.6999999992549,
+    "loadstart": 615.9000000022352,
+    "progress": 971.6000000014901,
+    "resize": 3287.699999999255,
+    "loadedmetadata": 3287.800000000745,
+    "rvfc1": 3293.10000000149
+  },
+  "events": [
+    [
+      "loadstart",
+      9.2
+    ],
+    [
+      "progress",
+      364.9
+    ],
+    [
+      "resize",
+      2681
+    ],
+    [
+      "loadedmetadata",
+      2681.1
+    ]
+  ],
+  "ok": true,
+  "error": null,
+  "rvfc": {
+    "mediaTime": 3289.6,
+    "presentationTime": 3291.7,
+    "expectedDisplayTime": 3291.7,
+    "presentedFrames": 1,
+    "width": 960,
+    "height": 540,
+    "processingDuration": 0.0031
+  },
+  "derived": {
+    "ttff_render_ms": 2686.4,
+    "ttff_compositor_ms": 2685,
+    "decode_ready_ms": null,
+    "playing_ms": null,
+    "nav_to_click_ms": 606.7,
+    "page_load_ms": 198.8,
+    "page_dcl_ms": 198.6,
+    "page_ttfb_ms": 138,
+    "dcl_to_t0_ms": 408.1,
+    "load_to_t0_ms": 407.9,
+    "raf1_ms": 305.3,
+    "raf2_ms": 306.6,
+    "raf_gap_ms": 1.3,
+    "load_to_raf1_ms": 106.5,
+    "raf2_to_t0_ms": 300.1,
+    "page_nav": {
+      "type": "navigate",
+      "startTime": null,
+      "redirectCount": 0,
+      "requestStart": 86,
+      "responseStart": 138,
+      "domInteractive": 198.6,
+      "domContentLoadedEventEnd": 198.6,
+      "loadEventEnd": 198.8,
+      "nextHopProtocol": "http/1.1"
+    }
+  },
+  "done": true
+}

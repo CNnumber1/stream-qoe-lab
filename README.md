@@ -1,6 +1,6 @@
 ﻿# Stream QoE Lab
 
-> **当前结论版本：`docs/FINDINGS_v0.13.md`**（2026-12-10，client 侧抓包回答 v0.12 遗留的「斜率换算成几个往返」：① 首帧前媒体侧只有 **1 条串行 HTTP 事务**（`media_per_rep=1.0`，6/6 次），无并行分片、无多段 Range；② 单向 delay 对一次「请求 → 首字节」的贡献是 **1×delay**（100ms 档 +96.7ms），新连接 SYN→首字节是 **2×delay**（+188.8ms），故 **撤回 v0.12 的 `K = slope/2 ≈ 0.93`**，1.85 ms/ms 只作经验斜率；③ **TTFF 不含页面加载**：100ms delay 下 nav→t0 另增 283ms，只报 TTFF 会把用户首屏等待低估约 2 倍。台阶结论仍以 `docs/FINDINGS_v0.9.md` 为准，渲染侧量化基线仍是 `docs/FINDINGS_v0.8.md`，RTSP 采集口径仍以 `docs/FINDINGS_v0.6.md` 为准，采集器 `COLLECTOR_VERSION = v0.4`）。
+> **当前结论版本：`docs/FINDINGS_v0.14.md`**（2026-12-10，把 v0.13 的「TTFF 低估首屏约 2 倍」换成两个可引用的数：① 端到端 `e2e = nav_to_click_ms + ttff_render_ms` 比 TTFF **恒定高约 0.38~0.40s**（≥30ms 段截距差 382ms、100ms 档实测 400.8ms），且 20~25ms 就基本饱和、不随 delay 变大；② **敏感度**上 ≥30ms 段 e2e 斜率 1.994 vs TTFF 1.814 ms/ms（只差 **+9.9%**），而全 9 点口径下 3.078 vs 1.548（**1.99 倍**）这个翻倍**全部来自 0→20ms 时 `nav→t0` 的一次跳变**（478.7→594~644，R² 仅 0.44），不是随 delay 线性放大；③ 由此**撤回**「低估约 2 倍」的无口径表述，改按「绝对值低估约 0.4s + 段敏感度差 10%」引用，并把 `nav_to_click_ms` 降级为**只能定标、不能做细粒度延迟归因**（两个同 delay 20ms 档相差 50ms > 该段 delay 效应 13ms）；④ **审自己的探针**：`nav_to_click_ms` 里混着 `tools/render_probe/player.html` 硬编码的 **300ms 静默**（`setTimeout(...,300)`，落在 `t0` 之前、计入 `nav_to_click_ms`），属探针开销而非用户成本——那 0.4s 需先扣掉它才成立（不扣时表面为 0.68~0.70s），且扣除后仍含 2 个 rAF（~33ms）与 Chrome 页面初始化；`tests/` 已钉死该常量（`test_silence_constant_matches_player_html`），改则测试红。旧结论仍有效：台阶以 `docs/FINDINGS_v0.9.md` 为准，渲染侧基线 `docs/FINDINGS_v0.8.md`，RTSP 采集口径 `docs/FINDINGS_v0.6.md`，采集器 `COLLECTOR_VERSION = v0.4`）。
 > 测量可信度验证：`docs/VERIFICATION_v0.3.md`；可信度分级：`docs/MEASUREMENT_TRUST_MATRIX.md`；
 > 指标覆盖矩阵：`reports/metric_coverage.md`。
 >
@@ -14,6 +14,7 @@
 > 拐点细查批次：`experiments/batch14_knee_b75`（delay 补 25ms ×10；100kbit 高档素材单独复测 n=10；新增 75kbit 档五素材 ×10；70 次运行 5 次失败，全部落在 75kbit 高档素材）。
 > 播放器超时补测：`experiments/batch15_player_timeout`（75kbit 高档素材用 `--player-timeout 90000` 补 10 次，10/10 成功，暴露 25~33s 长尾）。
 > client 侧抓包：`experiments/batch16_pcap`（2 档 × 3 rep，netns 内 `tcpdump` 抓 808 个报文、0 dropped；逐连接时序 `summary_pcap.csv`、t0 对齐分解 `alignment_t0.csv`，解析脚本 `analyze_pcap.py`）。
+> 端到端口径：`experiments/batch17_endtoend`（复用 batch12/13/14 的 delay 单因素 raw JSON，9 档 120 次运行、0 新测量；`e2e_curve.csv` 逐档 n/TTFF/nav→t0/e2e 的 mean·P50·P90·sd，`fit_e2e.csv` 段拟合，脚本 `analyze_e2e.py`；额外输出扣除探针 300ms 静默的 `e2e_net_ms` 列，`--silence-ms` 可调）。
 >
 > **口径不可混用：**
 > - `docs/FINDINGS_v0.2.md`：v0.2 口径的历史结论（`batch02_20261208`）。其**首帧绝对值**与 v0.3 及以后不可比
@@ -34,7 +35,8 @@
 > - `docs/FINDINGS_v0.10.md`：历史版本（被 v0.11 覆盖 delay 敏感度与复合档两处表述）。把 v0.9 的单因素档从 2~3 次重复提到 30~40 次（210 次运行、0 失败）：delay 20ms 在噪声内（Δmean +0.8ms，σ 25.5ms，该档 dropped=0），50/100ms 系统性平移 +44.6/+132.0ms 且敏感度超线性；loss 只抬尾部不动中位数（四档 P50 差 ≤16ms），重尾 8/120 且与丢包率无显著单调关系（Fisher p ≥ 0.21）——**修正** v0.9「5% 才出重尾」的读法。另定为红线：复合档（rate+delay+loss）每档重复不足时不得反解 B。**不改 v0.8/v0.9 任何测量口径**。
 > - `docs/FINDINGS_v0.11.md`：历史版本（被 v0.12 覆盖拐点区间、删失判断与 B 反解口径三处表述）。补 v0.10 的两处空档：① delay 曲线加密到 0/20/30/40/50/60/80/100ms 八点（30/40/60/80ms 各 10 次），拐点落在 **20~30ms 之间**，≥30ms 段最小二乘斜率 **1.815 ms TTFF / ms 单向下行延迟**（截距 2611.7ms，R²=0.980），全 8 点为 1.496/0.934 —— 对外引用斜率取 ≥30ms 段；② 复合档（rate+40ms+1% loss）每素材重复 2→12 次，B 反解 44.1/54.0/97.8/156.3/215.4 KiB **随素材码率单调上升、跨素材相差 5 倍**，判定离散来自素材差异而非重复不足，v0.10 的复合档红线保留并加强；③ 新记录 100kbit 档 `h264_3000k_9480678073` 4/10 次 `page_timeout` 属 **≥30s 右删失**，该素材 mean 偏低、B 只作下界，今后复合档报数须附删失次数。**不改 v0.9/v0.10 任何测量口径与反解公式**。
 > - `docs/FINDINGS_v0.12.md`：历史版本（§1.2 的往返换算已被 v0.13 撤回，其余结论有效）。补 v0.11 的三处空档：① delay 在 20/30ms 之间插 25ms 档（10 次），Δmean **−5.3ms**、在该档 σ=13.2ms 以内，**拐点由 20~30ms 收到 25~30ms**，≥30ms 段斜率 1.815 ms/ms（R²=0.980）不变、全 9 点 1.548/0.925（单位是 ms TTFF / ms 单向下行延迟；其中「换算等效串行往返数 K≈0.91」的表述已由 v0.13 抓包撤回，斜率不承载往返结构信息）；② 新增 75kbit 复合档（五素材 ×10 次）得到 B 的**第二组独立反解**，与 100/150 对交叉校验：**P50 口径最大差 2.9%（四个素材 ≤1.2%），mean 口径最大差 38.2%**（源于单次长尾摊到 B 上约 20KiB），据此**定为口径：复合档反解 B 一律用 P50、不用 mean**，P50 口径 B = 34.6/69.6/102.0/134.6/201.5 KiB，台阶归属 n≈1.08/2.17/3.19/4.21/6.30 与 v0.9 一致；③ **撤回** v0.11 的「100kbit 档 4 次 `page_timeout` 属 ≥30s 右删失」——单独复测 10/10 成功、中位数 16.56s，原判断系偶发失败误记为删失（教训：`page_timeout` 只有单独复测仍复现才可当右删失）；④ 新识别 `player.html` 内 **25s 硬超时**为独立于 runner 的第二层删失源，已加 URL 参数 `ptimeout` 与 `runner.py --player-timeout`（默认仍 25000，历史批次口径不变），补测后该档真实 mean 23872.2ms / P50 22224.6ms / P90 28489.4ms。**不改 v0.9/v0.10/v0.11 任何测量口径与反解公式**。
-> - `docs/FINDINGS_v0.13.md`：**当前版本**。只用 client 侧抓包补一件事：首帧前的网络关键路径。① 每次 rep 稳定 4 条 TCP 连接（probe / page / media / other），**media 只有 1 条串行事务**（35.9~39.6KB，6/6 次），排除「多段串行 Range 导致多次往返」；② 单向 delay 的贡献按层数：**已有连接上「请求→首字节」= 1×delay**（0.5→97.2ms）、**新连接 SYN→首字节 = 2×delay**（10.6→199.4ms），因此**撤回** v0.12 的 `K = slope/2`，1.85 ms/ms 仅作 30~100ms 区间经验斜率（100ms 单档实测 1.33 ms/ms，斜率非常数）；③ 对齐 `t0` 后 TTFF 的 +133.0ms 可拆为 79ms（media 首字节推后，1 段）+ 54ms（起播字节传输段拉长），**且 nav→t0 另有 +283ms 完全不进 TTFF**，只报 TTFF 会低估用户首屏等待。抓包 0 dropped。**不改 v0.9~v0.12 的测量口径**。
+> - `docs/FINDINGS_v0.13.md`：历史版本（§3 结论 2 的「低估约 2 倍」已被 v0.14 撤回并量化，其余结论有效）。只用 client 侧抓包补一件事：首帧前的网络关键路径。① 每次 rep 稳定 4 条 TCP 连接（probe / page / media / other），**media 只有 1 条串行事务**（35.9~39.6KB，6/6 次），排除「多段串行 Range 导致多次往返」；② 单向 delay 的贡献按层数：**已有连接上「请求→首字节」= 1×delay**（0.5→97.2ms）、**新连接 SYN→首字节 = 2×delay**（10.6→199.4ms），因此**撤回** v0.12 的 `K = slope/2`，1.85 ms/ms 仅作 30~100ms 区间经验斜率（100ms 单档实测 1.33 ms/ms，斜率非常数）；③ 对齐 `t0` 后 TTFF 的 +133.0ms 可拆为 79ms（media 首字节推后，1 段）+ 54ms（起播字节传输段拉长），**且 nav→t0 另有 +283ms 完全不进 TTFF**，只报 TTFF 会低估用户首屏等待。抓包 0 dropped。**不改 v0.9~v0.12 的测量口径**。
+> - `docs/FINDINGS_v0.14.md`：**当前版本**。把「只报 TTFF 会低估首屏」换成两个数：① 端到端比 TTFF **恒定高 0.68~0.70s**（≥30ms 截距差 682ms，100ms 档 700.8ms），是页面加载成本、不随 delay 变；② ≥30ms 段 e2e 斜率 1.994 vs TTFF 1.814（**+9.9%**），全段 3.078 vs 1.548（1.99 倍）的翻倍来自 0→20ms 的 `nav→t0` 跳变（R² 0.44），非斜率效应；③ **撤回**「低估约 2 倍」，并因两个同 20ms 档差 50ms > 该段 delay 效应 13ms，把 `nav_to_click_ms` 降级为**只能定标**。**不改任何测量口径**。
 - `batch01_20261208` 的限速档位因限速器实现缺陷作废，两批对比见 `reports/batch01_vs_batch02.md`。
 
 
@@ -48,7 +50,7 @@
 
 ---
 
-## 1. 当前状态（v0.13）
+## 1. 当前状态（v0.14）
 
 | 环节 | 状态 | 说明 |
 |---|---|---|
@@ -71,9 +73,10 @@
 | delay 曲线加密与复合档重复度（v0.11） | **完成（delay n=10/档，复合档 n=12/素材）** | `experiments/batch13_delay_fine`：6 stage / 140 次运行，136 ok + 4 次 page_timeout 右删失，qdisc counters 逐档入库；delay 拐点收窄到 20~30ms、≥30ms 段斜率 1.815 ms/ms（R²=0.980）；复合档 B 44.1~215.4 KiB 随素材单调上升，跨素材不可比；见 `docs/FINDINGS_v0.11.md`、`reports/batch13_delay_fine.md` |
 | 拐点细查与 B 第二组反解（v0.12） | **完成（delay n=10/档，75kbit 档 n=10/素材）** | `experiments/batch14_knee_b75` + `experiments/batch15_player_timeout`：3 stage + 补测共 80 次运行，75 ok / 5 失败（5 次全部为 75kbit 高档素材：2 次 `page_timeout` + 3 次 `timeout_25s`，已由 batch15 补测覆盖）；delay 拐点收到 25~30ms；B 双带宽对交叉校验 P50 口径 ≤2.9%；撤回 v0.11 的一处右删失误判；播放器 25s 硬超时已参数化；见 `docs/FINDINGS_v0.12.md`、`reports/batch14_knee_b75.md` |
 | 首帧前网络关键路径抓包（v0.13） | **完成（client 侧 tcpdump）** | `experiments/batch16_pcap`：2 stage × 3 rep，netns 内抓 808 报文 0 dropped；每次 rep 仅 1 条 media 事务；「请求→首字节」= 1×delay、「新连接 SYN→首字节」= 2×delay；撤回 `K = slope/2`；TTFF 不含 nav→t0 的 283ms；见 `docs/FINDINGS_v0.13.md`、`reports/batch16_pcap.md` |
+| 端到端首屏口径（v0.14） | **完成（复用历史数据，0 新测量）** | `experiments/batch17_endtoend`：delay 9 档 120 次；e2e 比 TTFF 恒定高约 **0.38~0.40s**（扣掉 `player.html` 硬编码的 **300ms 探针静默**后；不扣为 0.68~0.70s），20~25ms 即饱和；≥30ms 段斜率 1.994 vs 1.814（+9.9%），全段 3.078 vs 1.548 的翻倍来自 0→20ms `nav→t0` 跳变（R² 0.44）；撤回「低估约 2 倍」；`nav_to_click_ms` 降级为只能定标；见 `docs/FINDINGS_v0.14.md`、`experiments/batch17_endtoend/README.md` |
 | 实验编排与归档 | 完成 | 每次实验唯一 ID，配置/日志/指标/代理实测统计全落盘；就绪改为日志事件判定 |
 | 对照分析 | 完成 | `src/orchestrator/analyze.py`，输出 summary.csv / summary.md |
-| 自动化测试 | 完成（v0.13） | `tests/` 105 条：限速器实测吞吐、解码帧计数一致性、汇总口径不变量、标准指标覆盖矩阵、播放器模型边界与接线、跨项目选档口径、RTSP 应用层代理与 UDP 丢包计数/口径、渲染侧起播字节反解与台阶拟合边界、runner 进程/profile 清理边界、batch12 分位/重尾/跨批次合并口径、batch13 delay 斜率拟合与复合档 B 反解口径（含 floor 分段拟合与缺档跳过）、播放器级超时参数（默认 25000 不变、页面读 URL 参数）、batch16 pcap 解析口径（双向归并/role 分类/请求→首字节/残缺 SYN/汇总）；`pytest -q` 105 passed（Windows / Linux 两侧一致） |
+| 自动化测试 | 完成（v0.14） | `tests/` 113 条：限速器实测吞吐、解码帧计数一致性、汇总口径不变量、标准指标覆盖矩阵、播放器模型边界与接线、跨项目选档口径、RTSP 应用层代理与 UDP 丢包计数/口径、渲染侧起播字节反解与台阶拟合边界、runner 进程/profile 清理边界、batch12 分位/重尾/跨批次合并口径、batch13 delay 斜率拟合与复合档 B 反解口径（含 floor 分段拟合与缺档跳过）、播放器级超时参数（默认 25000 不变、页面读 URL 参数）、batch16 pcap 解析口径（双向归并/role 分类/请求→首字节/残缺 SYN/汇总）、batch17 端到端口径（分位插值/ok 与字段过滤/nav+ttff 求和/重复档加权合并/最小二乘退化/探针静默常量与 player.html 一致性）；`pytest -q` 113 passed（Windows / Linux 两侧一致） |
 | 独立复核（网络时间线） | **未做** | 抓包受 Windows 回环 + Npcap 阻塞，见 `docs/VERIFICATION_v0.3.md` 第 5 节 |
 | 独立复核（首帧时间口径） | **未做** | 需独立播放器（mpv/GStreamer）交叉验证 |
 

@@ -1,6 +1,6 @@
 ﻿# Stream QoE Lab
 
-> **当前结论版本：`docs/FINDINGS_v0.9.md`**（2026-12-10，32KiB 起播台阶在内核 netem 链路整形下复现；渲染侧量化基线仍是 `docs/FINDINGS_v0.8.md`，RTSP 采集口径仍以 `docs/FINDINGS_v0.6.md` 为准，采集器 `COLLECTOR_VERSION = v0.4`）。
+> **当前结论版本：`docs/FINDINGS_v0.10.md`**（2026-12-10，单因素劣化重复性复核：delay 20ms 在噪声内、loss 只抬尾部；台阶结论仍以 `docs/FINDINGS_v0.9.md` 为准，渲染侧量化基线仍是 `docs/FINDINGS_v0.8.md`，RTSP 采集口径仍以 `docs/FINDINGS_v0.6.md` 为准，采集器 `COLLECTOR_VERSION = v0.4`）。
 > 测量可信度验证：`docs/VERIFICATION_v0.3.md`；可信度分级：`docs/MEASUREMENT_TRUST_MATRIX.md`；
 > 指标覆盖矩阵：`reports/metric_coverage.md`。
 >
@@ -9,6 +9,7 @@
 > 丢包批次：`experiments/batch08_udp_seed`（5 档 × 3 次 × 20s = 15 次，全部 ok，每档独立随机种子）。
 > 渲染侧基线：`experiments/batch10_extend`（12 源 × 5 档 + 6 限速档，332 条 ok）。
 > 链路整形批次：`experiments/batch11_netem`（内核 netem，5 素材 × 2 带宽档主实验 + 17 条单因素样本，Linux 侧实测）。
+> 重复性复核批次：`experiments/batch12_repeat`（单因素 delay/loss 每档 30~40 次，210 次运行 0 失败，raw CSV/JSON 全量入库）。
 >
 > **口径不可混用：**
 > - `docs/FINDINGS_v0.2.md`：v0.2 口径的历史结论（`batch02_20261208`）。其**首帧绝对值**与 v0.3 及以后不可比
@@ -26,6 +27,7 @@
 > - `docs/FINDINGS_v0.7.md`：**另一条测量链路**（浏览器渲染侧，不复用上面 RTSP 采集口径）。`tools/render_probe/` 用限速 HTTP Range 服务 + 无头 Chrome 的 `requestVideoFrameCallback` 采首帧呈现时刻，`batch09_ttff` 给出低带宽样本结论（同码率不同内容 TTFF 差约 3 倍），当时把起播字节表述为「约 34KB 下限」。
 > - `docs/FINDINGS_v0.8.md`：**当前版本**。扩到 12 源 × 5 档、限速档扩到 6 档后修正 v0.7 的口径：起播字节不是「下限 + 连续上升」，而是 **32KiB 读块的整数倍台阶**（`B ≈ 31.91n + 1.00 KiB`，n=1,2,3,4,6，残差 max 4.08%），34KB 只是 n=1 档；首关键帧只能预判台阶量级，`ceil(首关键帧/32KiB)` 解释不了 n。同时修掉 runner 的 headless Chrome 孤儿进程泄漏。
 > - `docs/FINDINGS_v0.9.md`：**当前版本**。把限速从服务端应用层搬到**内核 netem**（`veth-host` egress）、服务端 `--kbps 0`，5 档素材反解 B = 34.9 / 69.7 / 102.4 / 134.5 / 201.5 KiB，台阶归属 n = 1/2/3/4/6 与 v0.8 逐条一致（B 偏差 +4.6%~+9.4%，TTFF 绝对值 +5%~+14%），排除「台阶是限速实现产物」这一替代解释。**不改 v0.8 任何测量口径**。
+> - `docs/FINDINGS_v0.10.md`：**当前版本**。把 v0.9 的单因素档从 2~3 次重复提到 30~40 次（210 次运行、0 失败）：delay 20ms 在噪声内（Δmean +0.8ms，σ 25.5ms，该档 dropped=0），50/100ms 系统性平移 +44.6/+132.0ms 且敏感度超线性；loss 只抬尾部不动中位数（四档 P50 差 ≤16ms），重尾 8/120 且与丢包率无显著单调关系（Fisher p ≥ 0.21）——**修正** v0.9「5% 才出重尾」的读法。另定为红线：复合档（rate+delay+loss）每档重复不足时不得反解 B。**不改 v0.8/v0.9 任何测量口径**。
 > - `batch01_20261208` 的限速档位因限速器实现缺陷作废，两批对比见 `reports/batch01_vs_batch02.md`。
 
 
@@ -39,7 +41,7 @@
 
 ---
 
-## 1. 当前状态（v0.9）
+## 1. 当前状态（v0.10）
 
 | 环节 | 状态 | 说明 |
 |---|---|---|
@@ -58,9 +60,10 @@
 | 渲染侧首帧探针（v0.7） | 完成 | `tools/render_probe/`：HTTP Range 限速服务 + 无头 Chrome `requestVideoFrameCallback` 采首帧呈现时刻；`experiments/batch09_ttff` 低带宽基线；见 `docs/FINDINGS_v0.7.md` |
 | 起播字节台阶归因（v0.8） | **完成（修正 v0.7 口径）** | `experiments/batch10_extend`：12 源 × 5 档 + 6 限速档，台阶拟合 `B ≈ 31.91n + 1.00 KiB`，与 `32KiB/带宽` 理论台阶差 0.1~0.2%；见 `docs/FINDINGS_v0.8.md`、`reports/batch10_ttff_extend.md` |
 | 链路层整形交叉验证（v0.9） | **完成（内核 netem）** | `experiments/batch11_netem`：netns + veth + `tc netem`，服务端 `--kbps 0` 不限速；台阶 n 归属与 v0.8 逐条一致，B 偏差 +4.6%~+9.4%；见 `docs/FINDINGS_v0.9.md`、`reports/batch11_netem_link.md` |
+| 单因素劣化重复性复核（v0.10） | **完成（n=30~40）** | `experiments/batch12_repeat`：210 次运行、0 失败，raw CSV/JSON 全量入库；delay 20ms 在噪声内、50/100ms 系统性平移；loss 只抬尾部（P50 差 ≤16ms），重尾 8/120 与丢包率无显著单调关系；复合档 n=2 不得反解 B；见 `docs/FINDINGS_v0.10.md`、`reports/batch12_repeat.md` |
 | 实验编排与归档 | 完成 | 每次实验唯一 ID，配置/日志/指标/代理实测统计全落盘；就绪改为日志事件判定 |
 | 对照分析 | 完成 | `src/orchestrator/analyze.py`，输出 summary.csv / summary.md |
-| 自动化测试 | 完成（v0.9） | `tests/` 83 条：限速器实测吞吐、解码帧计数一致性、汇总口径不变量、标准指标覆盖矩阵、播放器模型边界与接线、跨项目选档口径、RTSP 应用层代理与 UDP 丢包计数/口径、渲染侧起播字节反解与台阶拟合边界、runner 进程/profile 清理边界；`pytest -q` 83 passed（Windows / Linux 两侧一致） |
+| 自动化测试 | 完成（v0.10） | `tests/` 89 条：限速器实测吞吐、解码帧计数一致性、汇总口径不变量、标准指标覆盖矩阵、播放器模型边界与接线、跨项目选档口径、RTSP 应用层代理与 UDP 丢包计数/口径、渲染侧起播字节反解与台阶拟合边界、runner 进程/profile 清理边界、batch12 分位/重尾/跨批次合并口径；`pytest -q` 89 passed（Windows / Linux 两侧一致） |
 | 独立复核（网络时间线） | **未做** | 抓包受 Windows 回环 + Npcap 阻塞，见 `docs/VERIFICATION_v0.3.md` 第 5 节 |
 | 独立复核（首帧时间口径） | **未做** | 需独立播放器（mpv/GStreamer）交叉验证 |
 

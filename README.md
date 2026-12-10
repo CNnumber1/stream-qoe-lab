@@ -1,6 +1,6 @@
 ﻿# Stream QoE Lab
 
-> **当前结论版本：`docs/FINDINGS_v0.14.md`**（2026-12-10，把 v0.13 的「TTFF 低估首屏约 2 倍」换成两个可引用的数：① 端到端 `e2e = nav_to_click_ms + ttff_render_ms` 比 TTFF **恒定高约 0.38~0.40s**（≥30ms 段截距差 382ms、100ms 档实测 400.8ms），且 20~25ms 就基本饱和、不随 delay 变大；② **敏感度**上 ≥30ms 段 e2e 斜率 1.994 vs TTFF 1.814 ms/ms（只差 **+9.9%**），而全 9 点口径下 3.078 vs 1.548（**1.99 倍**）这个翻倍**全部来自 0→20ms 时 `nav→t0` 的一次跳变**（478.7→594~644，R² 仅 0.44），不是随 delay 线性放大；③ 由此**撤回**「低估约 2 倍」的无口径表述，改按「绝对值低估约 0.4s + 段敏感度差 10%」引用，并把 `nav_to_click_ms` 降级为**只能定标、不能做细粒度延迟归因**（两个同 delay 20ms 档相差 50ms > 该段 delay 效应 13ms）；④ **审自己的探针**：`nav_to_click_ms` 里混着 `tools/render_probe/player.html` 硬编码的 **300ms 静默**（`setTimeout(...,300)`，落在 `t0` 之前、计入 `nav_to_click_ms`），属探针开销而非用户成本——那 0.4s 需先扣掉它才成立（不扣时表面为 0.68~0.70s），且扣除后仍含 2 个 rAF（~33ms）与 Chrome 页面初始化；`tests/` 已钉死该常量（`test_silence_constant_matches_player_html`），改则测试红。旧结论仍有效：台阶以 `docs/FINDINGS_v0.9.md` 为准，渲染侧基线 `docs/FINDINGS_v0.8.md`，RTSP 采集口径 `docs/FINDINGS_v0.6.md`，采集器 `COLLECTOR_VERSION = v0.4`）。
+> **当前结论版本：`docs/FINDINGS_v0.15.md`**（2026-12-10，把 v0.14 剩下的那个「0.38~0.40s 黑箱」拆成可命名项：① `player.html` 硬编码的起播静默实测 **300.2±0.1ms**（`raf2_to_t0_ms` 在 12/12 次样本上都是 300.1~300.3ms，自身几乎不抖动），两帧 rAF 1.6~41ms、`load→rAF` 间隙 5~35ms；② **`nav_to_click_ms` 在 >=20ms 延迟档上的「平台」是假象**——`page_load_ms` 同期从 92.5 涨到 371.2ms，`probe_leg_ms` 从 510.0 跌到 344.8ms，两者相抵，所以它看起来「饱和」；同一现象在旧探针里就是偶发 +220~325ms 冲高（15 次里 5 次）；③ 换成干净分量后，**`page_load_ms` = 2.828×delay + 80.1（R²=0.966）**，而 `nav_to_click_ms` 只有 **R²=0.394**，这是「用哪个量做延迟归因」的量化依据；④ 三段分解给出 **`net_load_ms` = up+down = 1.857×delay + 20.6（R²=0.974）**，独立复现 v0.13 抓包的「新连接 = 2×delay」，其中 `up`（请求→首字节）斜率 1.017×delay、R²=0.950 也就是 1×delay；⑤ v0.14 的 0.4s 现在逐项对上：**300.2ms 探针静默 + ≈60ms Chrome 导航准备（`requestStart` 截距 59.5ms）+ ≈20ms 帧调度 ≈ 380ms**，所以它不该说成「页面渲染成本」；⑥ 遗留一处**明确未定性**：`requestStart` 随延迟涨 0.970×delay、R²=0.870，已排除 DNS/TLS（IP 直连、明文 HTTP），但机制未定，因此只把它从可归因链路里剔除、不宣称成因。旧结论仍有效：台阶以 `docs/FINDINGS_v0.9.md` 为准，渲染侧基线 `docs/FINDINGS_v0.8.md`，RTSP 采集口径 `docs/FINDINGS_v0.6.md`，采集器 `COLLECTOR_VERSION = v0.4`）。
 > 测量可信度验证：`docs/VERIFICATION_v0.3.md`；可信度分级：`docs/MEASUREMENT_TRUST_MATRIX.md`；
 > 指标覆盖矩阵：`reports/metric_coverage.md`。
 >
@@ -15,6 +15,7 @@
 > 播放器超时补测：`experiments/batch15_player_timeout`（75kbit 高档素材用 `--player-timeout 90000` 补 10 次，10/10 成功，暴露 25~33s 长尾）。
 > client 侧抓包：`experiments/batch16_pcap`（2 档 × 3 rep，netns 内 `tcpdump` 抓 808 个报文、0 dropped；逐连接时序 `summary_pcap.csv`、t0 对齐分解 `alignment_t0.csv`，解析脚本 `analyze_pcap.py`）。
 > 端到端口径：`experiments/batch17_endtoend`（复用 batch12/13/14 的 delay 单因素 raw JSON，9 档 120 次运行、0 新测量；`e2e_curve.csv` 逐档 n/TTFF/nav→t0/e2e 的 mean·P50·P90·sd，`fit_e2e.csv` 段拟合，脚本 `analyze_e2e.py`；额外输出扣除探针 300ms 静默的 `e2e_net_ms` 列，`--silence-ms` 可调）。
+> 端到端拆解批次：`experiments/batch18_navtiming`（63 次运行 0 失败，delay 0/20/30/50/80/100ms ×6 + rAF 打点验证 12 次；新增 `page_load_ms`/`requestStart`/`raf1`/`raf2`/`raf_gap_ms`/`raf2_to_t0_ms` 等探针字段，把「端到端比 TTFF 高 0.4s」拆成 300.2ms 硬编码 + ≈60ms Chrome 导航准备 + ≈20ms 帧调度；`nav_breakdown.csv` 63 条逐样本三段分解、`summary.csv` 11 档 ×9 指标，脚本 `analyze_nav.py`）。
 >
 > **口径不可混用：**
 > - `docs/FINDINGS_v0.2.md`：v0.2 口径的历史结论（`batch02_20261208`）。其**首帧绝对值**与 v0.3 及以后不可比
@@ -36,7 +37,8 @@
 > - `docs/FINDINGS_v0.11.md`：历史版本（被 v0.12 覆盖拐点区间、删失判断与 B 反解口径三处表述）。补 v0.10 的两处空档：① delay 曲线加密到 0/20/30/40/50/60/80/100ms 八点（30/40/60/80ms 各 10 次），拐点落在 **20~30ms 之间**，≥30ms 段最小二乘斜率 **1.815 ms TTFF / ms 单向下行延迟**（截距 2611.7ms，R²=0.980），全 8 点为 1.496/0.934 —— 对外引用斜率取 ≥30ms 段；② 复合档（rate+40ms+1% loss）每素材重复 2→12 次，B 反解 44.1/54.0/97.8/156.3/215.4 KiB **随素材码率单调上升、跨素材相差 5 倍**，判定离散来自素材差异而非重复不足，v0.10 的复合档红线保留并加强；③ 新记录 100kbit 档 `h264_3000k_9480678073` 4/10 次 `page_timeout` 属 **≥30s 右删失**，该素材 mean 偏低、B 只作下界，今后复合档报数须附删失次数。**不改 v0.9/v0.10 任何测量口径与反解公式**。
 > - `docs/FINDINGS_v0.12.md`：历史版本（§1.2 的往返换算已被 v0.13 撤回，其余结论有效）。补 v0.11 的三处空档：① delay 在 20/30ms 之间插 25ms 档（10 次），Δmean **−5.3ms**、在该档 σ=13.2ms 以内，**拐点由 20~30ms 收到 25~30ms**，≥30ms 段斜率 1.815 ms/ms（R²=0.980）不变、全 9 点 1.548/0.925（单位是 ms TTFF / ms 单向下行延迟；其中「换算等效串行往返数 K≈0.91」的表述已由 v0.13 抓包撤回，斜率不承载往返结构信息）；② 新增 75kbit 复合档（五素材 ×10 次）得到 B 的**第二组独立反解**，与 100/150 对交叉校验：**P50 口径最大差 2.9%（四个素材 ≤1.2%），mean 口径最大差 38.2%**（源于单次长尾摊到 B 上约 20KiB），据此**定为口径：复合档反解 B 一律用 P50、不用 mean**，P50 口径 B = 34.6/69.6/102.0/134.6/201.5 KiB，台阶归属 n≈1.08/2.17/3.19/4.21/6.30 与 v0.9 一致；③ **撤回** v0.11 的「100kbit 档 4 次 `page_timeout` 属 ≥30s 右删失」——单独复测 10/10 成功、中位数 16.56s，原判断系偶发失败误记为删失（教训：`page_timeout` 只有单独复测仍复现才可当右删失）；④ 新识别 `player.html` 内 **25s 硬超时**为独立于 runner 的第二层删失源，已加 URL 参数 `ptimeout` 与 `runner.py --player-timeout`（默认仍 25000，历史批次口径不变），补测后该档真实 mean 23872.2ms / P50 22224.6ms / P90 28489.4ms。**不改 v0.9/v0.10/v0.11 任何测量口径与反解公式**。
 > - `docs/FINDINGS_v0.13.md`：历史版本（§3 结论 2 的「低估约 2 倍」已被 v0.14 撤回并量化，其余结论有效）。只用 client 侧抓包补一件事：首帧前的网络关键路径。① 每次 rep 稳定 4 条 TCP 连接（probe / page / media / other），**media 只有 1 条串行事务**（35.9~39.6KB，6/6 次），排除「多段串行 Range 导致多次往返」；② 单向 delay 的贡献按层数：**已有连接上「请求→首字节」= 1×delay**（0.5→97.2ms）、**新连接 SYN→首字节 = 2×delay**（10.6→199.4ms），因此**撤回** v0.12 的 `K = slope/2`，1.85 ms/ms 仅作 30~100ms 区间经验斜率（100ms 单档实测 1.33 ms/ms，斜率非常数）；③ 对齐 `t0` 后 TTFF 的 +133.0ms 可拆为 79ms（media 首字节推后，1 段）+ 54ms（起播字节传输段拉长），**且 nav→t0 另有 +283ms 完全不进 TTFF**，只报 TTFF 会低估用户首屏等待。抓包 0 dropped。**不改 v0.9~v0.12 的测量口径**。
-> - `docs/FINDINGS_v0.14.md`：**当前版本**。把「只报 TTFF 会低估首屏」换成两个数：① 端到端比 TTFF **恒定高 0.68~0.70s**（≥30ms 截距差 682ms，100ms 档 700.8ms），是页面加载成本、不随 delay 变；② ≥30ms 段 e2e 斜率 1.994 vs TTFF 1.814（**+9.9%**），全段 3.078 vs 1.548（1.99 倍）的翻倍来自 0→20ms 的 `nav→t0` 跳变（R² 0.44），非斜率效应；③ **撤回**「低估约 2 倍」，并因两个同 20ms 档差 50ms > 该段 delay 效应 13ms，把 `nav_to_click_ms` 降级为**只能定标**。**不改任何测量口径**。
+> - `docs/FINDINGS_v0.14.md`：历史版本（其中「0.38~0.40s 来源不明」已由 v0.15 逐项拆开，`nav_to_click_ms` 的定标降级结论保留并被量化，其余有效）。把「只报 TTFF 会低估首屏」换成两个数：① 端到端比 TTFF **恒定高 0.68~0.70s**（≥30ms 截距差 682ms，100ms 档 700.8ms），是页面加载成本、不随 delay 变；② ≥30ms 段 e2e 斜率 1.994 vs TTFF 1.814（**+9.9%**），全段 3.078 vs 1.548（1.99 倍）的翻倍来自 0→20ms 的 `nav→t0` 跳变（R² 0.44），非斜率效应；③ **撤回**「低估约 2 倍」，并因两个同 20ms 档差 50ms > 该段 delay 效应 13ms，把 `nav_to_click_ms` 降级为**只能定标**。**不改任何测量口径**。
+- `docs/FINDINGS_v0.15.md`：**当前版本**。把 v0.14 的 0.4s 黑箱拆开并量化「该用哪个量做延迟归因」：① 硬编码起播静默实测 **300.2±0.1ms**（12/12），探针段其余为 1.6~41ms 两帧 rAF + 5~35ms 调度间隙；② **`nav_to_click_ms` 在 >=20ms 的「平台」是假象**（`page_load_ms` 92.5→371.2 与 `probe_leg_ms` 510.0→344.8 相抵），旧探针下该段偶发 +220~325ms 冲高（15 次 5 次）；③ `page_load_ms` = **2.828×delay + 80.1（R²=0.966）** vs `nav_to_click_ms` **R²=0.394**；④ 三段分解出 **`net_load_ms` = 1.857×delay + 20.6（R²=0.974）= 2×delay**，独立复现 v0.13 抓包结论，`up` 单独为 1.017×delay（R²=0.950）；⑤ 0.38~0.40s 逐项对上 300.2 + 59.5 + ≈20ms，**不得再说成页面渲染成本**；⑥ `requestStart` 的 0.970×delay 机制**未定性**，已剔除出可归因链路。**不改 v0.8~v0.14 任何测量口径与反解公式**。
 - `batch01_20261208` 的限速档位因限速器实现缺陷作废，两批对比见 `reports/batch01_vs_batch02.md`。
 
 
@@ -50,7 +52,7 @@
 
 ---
 
-## 1. 当前状态（v0.14）
+## 1. 当前状态（v0.15）
 
 | 环节 | 状态 | 说明 |
 |---|---|---|

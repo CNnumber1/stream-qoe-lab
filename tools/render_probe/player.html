@@ -14,6 +14,13 @@
   const v = document.getElementById('v');
   const now = () => performance.now();
   const rec = { src: src, ua: navigator.userAgent, marks: {}, events: [], ok: false, error: null };
+  // 页面自身耗时打点（v0.15）：把 timeOrigin → t0 拆成「页面加载」与「探针等待」，
+  // 否则 nav_to_click_ms 无法区分网络成本与 rAF/静默常量。
+  const navEntry = (function () {
+    try { const e = performance.getEntriesByType('navigation'); return e && e[0] ? e[0] : null; }
+    catch (err) { return null; }
+  })();
+  function navT(prop) { return navEntry && navEntry[prop] ? +navEntry[prop].toFixed(2) : null; }
   let t0 = null;          // 用户点击等价时刻：浏览器就绪后才赋值
   if (!v.requestVideoFrameCallback) { rec.error = 'no_rVFC'; return finish(); }
 
@@ -59,7 +66,30 @@
       ttff_compositor_ms: +(meta.expectedDisplayTime - t0).toFixed(2),
       decode_ready_ms: rec.marks.loadeddata !== undefined ? +(rec.marks.loadeddata - t0).toFixed(2) : null,
       playing_ms: rec.marks.playing !== undefined ? +(rec.marks.playing - t0).toFixed(2) : null,
-      nav_to_click_ms: +(t0).toFixed(2)
+      nav_to_click_ms: +(t0).toFixed(2),
+      // 以下为 v0.15 拆解字段：nav_to_click_ms = page_load_ms + load_to_t0_ms
+      page_load_ms: navT('loadEventEnd'),
+      page_dcl_ms: navT('domContentLoadedEventEnd'),
+      page_ttfb_ms: navT('responseStart'),
+      dcl_to_t0_ms: navT('domContentLoadedEventEnd') !== null
+        ? +(t0 - navT('domContentLoadedEventEnd')).toFixed(2) : null,
+      load_to_t0_ms: navT('loadEventEnd') !== null
+        ? +(t0 - navT('loadEventEnd')).toFixed(2) : null,
+      // v0.15：把 2×rAF + 300ms 静默再拆开，用于判断 headless 下 rAF 是否被节流
+      raf1_ms: rec.marks.raf1 !== undefined ? +rec.marks.raf1.toFixed(2) : null,
+      raf2_ms: rec.marks.raf2 !== undefined ? +rec.marks.raf2.toFixed(2) : null,
+      raf_gap_ms: (rec.marks.raf1 !== undefined && rec.marks.raf2 !== undefined)
+        ? +(rec.marks.raf2 - rec.marks.raf1).toFixed(2) : null,
+      load_to_raf1_ms: (navT('loadEventEnd') !== null && rec.marks.raf1 !== undefined)
+        ? +(rec.marks.raf1 - navT('loadEventEnd')).toFixed(2) : null,
+      raf2_to_t0_ms: (rec.marks.raf2 !== undefined && t0 !== null)
+        ? +(t0 - rec.marks.raf2).toFixed(2) : null,
+      page_nav: navEntry ? {
+        type: navEntry.type, startTime: navT('startTime'), redirectCount: navEntry.redirectCount,
+        requestStart: navT('requestStart'), responseStart: navT('responseStart'),
+        domInteractive: navT('domInteractive'), domContentLoadedEventEnd: navT('domContentLoadedEventEnd'),
+        loadEventEnd: navT('loadEventEnd'), nextHopProtocol: navEntry.nextHopProtocol
+      } : null
     };
     finish({ ok: true });
     v.pause();
@@ -68,13 +98,19 @@
   function startPlayback() {
     // 浏览器已就绪（readyState complete + 2 帧 + 300ms 静默）后再计时，
     // 避免把 Chrome 冷启动开销算进 TTFF
-    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
-      t0 = now();
-      rec.marks.t0 = t0;
-      v.src = src;
-      const p = v.play();
-      if (p && p.catch) p.catch(err => { rec.error = 'play:' + err.message; });
-    }, 300)));
+    requestAnimationFrame(() => {
+      rec.marks.raf1 = now();
+      requestAnimationFrame(() => {
+        rec.marks.raf2 = now();
+        setTimeout(() => {
+          t0 = now();
+          rec.marks.t0 = t0;
+          v.src = src;
+          const p = v.play();
+          if (p && p.catch) p.catch(err => { rec.error = 'play:' + err.message; });
+        }, 300);
+      });
+    });
   }
 
   if (document.readyState === 'complete') startPlayback();

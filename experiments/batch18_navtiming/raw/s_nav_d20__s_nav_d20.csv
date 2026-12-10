@@ -1,0 +1,6 @@
+﻿media,kbps_limit,rep,ok,error,ttff_render_ms,ttff_compositor_ms,decode_ready_ms,playing_ms,first_kf_bytes,media_bytes,netem,presentedFrames,nav_to_click_ms
+h264_200k_8688311915.mp4,100,1,True,,2654.6,2649.1,,,2910,205630,s_nav_d20,1,712.8
+h264_200k_8688311915.mp4,100,2,True,,2735.5,2725.5,2731.4,2731.7,2910,205630,s_nav_d20,1,442.6
+h264_200k_8688311915.mp4,100,3,True,,2633.6,2621.6,2627.3,2627.3,2910,205630,s_nav_d20,1,774.2
+h264_200k_8688311915.mp4,100,4,True,,2627.5,2625.7,,,2910,205630,s_nav_d20,1,771.3
+h264_200k_8688311915.mp4,100,5,True,,2644.8,2634,2639.1,2639.5,2910,205630,s_nav_d20,1,723.4

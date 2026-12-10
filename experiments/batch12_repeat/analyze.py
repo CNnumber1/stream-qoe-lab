@@ -14,6 +14,7 @@
 
 from __future__ import annotations
 
+import argparse
 import csv
 import io
 import os
@@ -27,7 +28,11 @@ HEAVY_TAIL_MS = 3000.0
 STAGE_MAP = {
     "s_delay_0": ("delay", "0ms", "r10"),
     "s_delay_20": ("delay", "20ms", "r10"),
+    "s_delay_30": ("delay", "30ms", "r10"),
+    "s_delay_40": ("delay", "40ms", "r10"),
     "s_delay_50": ("delay", "50ms", "r10"),
+    "s_delay_60": ("delay", "60ms", "r10"),
+    "s_delay_80": ("delay", "80ms", "r10"),
     "s_delay_100": ("delay", "100ms", "r10"),
     "s_loss_1": ("loss", "1%", "r10"),
     "s_loss_2": ("loss", "2%", "r10"),
@@ -43,7 +48,8 @@ COMPOUND_STAGES = {
     "c150_d40_l1": "150kbit+40ms+1%loss",
 }
 
-LEVEL_ORDER = ["0ms", "20ms", "50ms", "100ms", "1%", "2%", "3%", "5%"]
+LEVEL_ORDER = ["0ms", "20ms", "30ms", "40ms", "50ms", "60ms", "80ms", "100ms",
+               "1%", "2%", "3%", "5%"]
 
 
 def pct(values: list[float], p: float) -> float:
@@ -64,23 +70,25 @@ def load_stage(path: str) -> list[dict]:
         return list(csv.DictReader(f))
 
 
-def collect_single() -> dict[tuple[str, str], dict]:
+def collect_single(raw_dirs: list[str] | None = None) -> dict[tuple[str, str], dict]:
+    dirs = raw_dirs or [RAW]
     buckets: dict[tuple[str, str], dict] = {}
     for stage, (group, level, batch) in STAGE_MAP.items():
-        path = os.path.join(RAW, f"{stage}.csv")
-        if not os.path.exists(path):
-            continue
-        for row in load_stage(path):
-            key = (group, level)
-            b = buckets.setdefault(
-                key, {"vals": [], "fail": 0, "batches": set(), "media": set()}
-            )
-            b["media"].add(row["media"])
-            if row["ok"] != "True" or not row["ttff_render_ms"]:
-                b["fail"] += 1
+        for raw in dirs:
+            path = os.path.join(raw, f"{stage}.csv")
+            if not os.path.exists(path):
                 continue
-            b["vals"].append(float(row["ttff_render_ms"]))
-            b["batches"].add(batch)
+            for row in load_stage(path):
+                key = (group, level)
+                b = buckets.setdefault(
+                    key, {"vals": [], "fail": 0, "batches": set(), "media": set()}
+                )
+                b["media"].add(row["media"])
+                if row["ok"] != "True" or not row["ttff_render_ms"]:
+                    b["fail"] += 1
+                    continue
+                b["vals"].append(float(row["ttff_render_ms"]))
+                b["batches"].add(batch)
     return buckets
 
 
@@ -121,19 +129,21 @@ def build_single_rows(buckets: dict) -> list[dict]:
     return rows
 
 
-def collect_compound() -> list[dict]:
+def collect_compound(raw_dirs: list[str] | None = None) -> list[dict]:
+    dirs = raw_dirs or [RAW]
     rows = []
     tiers: dict[str, dict[str, list[float]]] = {}
     for stage, tier in COMPOUND_STAGES.items():
-        path = os.path.join(RAW, f"{stage}.csv")
-        if not os.path.exists(path):
-            continue
-        for row in load_stage(path):
-            if row["ok"] != "True" or not row["ttff_render_ms"]:
+        for raw in dirs:
+            path = os.path.join(raw, f"{stage}.csv")
+            if not os.path.exists(path):
                 continue
-            tiers.setdefault(tier, {}).setdefault(row["media"], []).append(
-                float(row["ttff_render_ms"])
-            )
+            for row in load_stage(path):
+                if row["ok"] != "True" or not row["ttff_render_ms"]:
+                    continue
+                tiers.setdefault(tier, {}).setdefault(row["media"], []).append(
+                    float(row["ttff_render_ms"])
+                )
     for tier, per_media in tiers.items():
         for media, v in per_media.items():
             rows.append(
@@ -145,6 +155,8 @@ def collect_compound() -> list[dict]:
                     "min_ms": round(min(v), 1),
                     "max_ms": round(max(v), 1),
                     "spread_ms": round(max(v) - min(v), 1),
+                    "p50_ms": round(pct(v, 0.50), 1),
+                    "p90_ms": round(pct(v, 0.90), 1),
                 }
             )
     return rows
@@ -159,12 +171,20 @@ def write_csv(path: str, rows: list[dict]) -> None:
         w.writerows(rows)
 
 
-def main() -> int:
-    buckets = collect_single()
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="batch12/batch13 单因素与复合档统计")
+    ap.add_argument("--raw", action="append", default=None,
+                    help="raw CSV 所在目录，可多次指定；默认本目录 raw/")
+    ap.add_argument("--out", default=None, help="summary CSV 输出目录，默认本目录")
+    args = ap.parse_args(argv)
+    raw_dirs = args.raw or [RAW]
+    out = args.out or HERE
+
+    buckets = collect_single(raw_dirs)
     single = build_single_rows(buckets)
-    compound = collect_compound()
-    write_csv(os.path.join(HERE, "summary_single.csv"), single)
-    write_csv(os.path.join(HERE, "summary_compound.csv"), compound)
+    compound = collect_compound(raw_dirs)
+    write_csv(os.path.join(out, "summary_single.csv"), single)
+    write_csv(os.path.join(out, "summary_compound.csv"), compound)
 
     hdr = f"{'group':6} {'level':6} {'n':>3} {'fail':>4} {'mean':>8} {'std':>6} {'P50':>8} {'P90':>8} {'P95':>8} {'max':>8} {'d_mean':>8} {'d_p95':>7} {'tail':>4}"
     print(hdr)

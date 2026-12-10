@@ -1,0 +1,3 @@
+qdisc netem 8002: root refcnt 5 limit 200000 delay 40ms  10ms loss 1% rate 100Kbit
+ Sent 10277352 bytes 8195 pkt (dropped 56, overlimits 0 requeues 0) 
+ backlog 74384b 36p requeues 0

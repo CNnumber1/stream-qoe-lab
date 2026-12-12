@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>abr-sandbox-probe</title>
+<style>html,body{margin:0;background:#111}video{width:100vw;height:100vh;object-fit:contain}</style>
+</head>
+<body>
+<video id="v" muted playsinline preload="none"></video>
+<script src="/vendor/dash.all.min.js"></script>
+<script>
+/* ABR 沙盒探针（W4）
+ *
+ * 职责边界：本页面**只采集原始事实**——事件时间戳、采样序列、策略名、档位带宽表。
+ * 所有派生指标（启动时延 / 卡顿时长 / 平均码率 / 切换次数）都在 Python 侧
+ * src/abr/metrics.py 里算，保证「指标定义只有一份实现、可被单测覆盖」。
+ *
+ * 口径边界：
+ * - 卡顿以 dash.js 的 BUFFER_EMPTY→BUFFER_LOADED 配对为**重缓冲事件代理指标**，
+ *   不是显示器出光/真实用户卡顿；
+ * - 环境是容器化无头 Chrome + SwiftShader 软解软合成，不代表真实设备。
+ */
+(function () {
+  const q = new URLSearchParams(location.search);
+  const src = q.get('src');
+  const strategy = q.get('abr') || 'dynamic';   // throughput | bola | dynamic
+  const windowMs = +(q.get('window') || 30000); // 墙钟观测窗口
+  const maxMedia = q.get('maxmedia') ? +q.get('maxmedia') : null;
+  const label = q.get('label') || strategy;
+
+  const v = document.getElementById('v');
+  const now = () => performance.now();
+  const rec = {
+    ok: false, error: null, label: label, strategy: strategy, src: src,
+    ua: navigator.userAgent, marks: {}, events: [], samples: [],
+    window_ms: windowMs, dash_version: (window.dashjs && dashjs.Version) || null,
+  };
+  let t0 = null, player = null, tick = null, done = false, lastQ = null;
+
+  function mark(name, extra) {
+    if (t0 === null) return;
+    const t = +(now() - t0).toFixed(2);
+    if (rec.marks[name] === undefined) rec.marks[name] = t;
+    rec.events.push(Object.assign({ t: t, name: name }, extra || {}));
+  }
+
+  function finish(reason) {
+    if (done) return;
+    done = true;
+    if (tick) clearInterval(tick);
+    rec.ok = !rec.error;
+    rec.end_reason = reason;
+    rec.end_t_ms = t0 !== null ? +(now() - t0).toFixed(2) : null;
+    rec.video_ended = v.ended;
+    try {
+      rec.final = {
+        currentTime: +v.currentTime.toFixed(3),
+        duration: isFinite(v.duration) ? +v.duration.toFixed(3) : null,
+        quality: player ? player.getQualityFor('video') : null,
+        buffer: player ? +player.getBufferLength('video').toFixed(3) : null,
+        throughput: player ? Math.round(player.getAverageThroughput('video')) : null,
+      };
+      const list = player ? player.getBitrateInfoListFor('video') : [];
+      rec.ladder = list.map(function (b) {
+        return { index: b.qualityIndex, kbps: Math.round(b.bitrate / 1000), w: b.width, h: b.height };
+      });
+    } catch (e) { rec.final_error = String(e); }
+    try { if (player) player.destroy(); } catch (e) {}
+    const body = JSON.stringify(rec);
+    try {
+      navigator.sendBeacon('/report', new Blob([body], { type: 'application/json' }));
+    } catch (e) {
+      try { fetch('/report', { method: 'POST', body: body, keepalive: true }); } catch (e2) {}
+    }
+    document.title = 'done:' + (rec.ok ? 'ok' : 'fail');
+  }
+
+  function bind() {
+    const E = dashjs.MediaPlayer.events;
+    const on = (name, fn) => {
+      try { const ev = E[name]; if (ev) player.on(ev, fn); } catch (e) {}
+    };
+
+    on('PLAYBACK_STARTING', function () { mark('playback_starting'); });
+    on('PLAYBACK_STARTED', function () { mark('playback_started'); });
+    on('CAN_PLAY', function () { mark('can_play'); });
+    on('BUFFER_EMPTY', function () { mark('buffer_empty'); });
+    on('BUFFER_LOADED', function () { mark('buffer_loaded'); });
+    on('STALLED', function () { mark('dash_stalled_event'); });
+    on('PLAYBACK_ENDED', function () { finish('media_ended'); });
+    on('ERROR', function (e) {
+      rec.error = 'dash_error:' + JSON.stringify((e && e.error) || {}).slice(0, 300);
+      mark('dash_error');
+    });
+    on('QUALITY_CHANGE_RENDERED', function (e) {
+      if (e && e.mediaType === 'audio') return;
+      mark('quality_change', { q: e ? e.newQuality : null, old: e ? (e.oldQuality !== undefined ? e.oldQuality : null) : null });
+    });
+    on('FRAGMENT_LOADING_COMPLETED', function (e) {
+      const req = e && e.request;
+      if (!req) return;
+      const name = (req.url || '').split('/').pop();
+      const m = /stream(\d+)/.exec(name);
+      mark('fragment_loaded', {
+        type: req.mediaType || null,
+        rep: m ? +m[1] : null,
+        index: req.index !== undefined ? req.index : null,
+        url: name,
+        bytes_hint: 0
+      });
+    });
+
+    // 首帧进入呈现管线（与 render_probe 同口径）
+    if (v.requestVideoFrameCallback) {
+      v.requestVideoFrameCallback(function (t, meta) {
+        rec.first_frame = {
+          t: +(now() - t0).toFixed(2),
+          mediaTime: +t.toFixed(2),
+          expectedDisplayTime: +(meta.expectedDisplayTime - t0).toFixed(2),
+          width: meta.width, height: meta.height
+        };
+        mark('first_frame');
+      });
+    }
+  }
+
+  function sample() {
+    if (t0 === null || done) return;
+    let buf = null, qv = null, thr = null;
+    try { buf = +player.getBufferLength('video').toFixed(3); } catch (e) {}
+    try { qv = player.getQualityFor('video'); } catch (e) {}
+    try { thr = Math.round(player.getAverageThroughput('video')); } catch (e) {}
+    if (qv !== lastQ) {
+      mark('quality_observed', { q: qv, old: lastQ });
+      lastQ = qv;
+    }
+    rec.samples.push({
+      t: +(now() - t0).toFixed(2),
+      ct: +v.currentTime.toFixed(3),
+      buf: buf, q: qv, thr: thr, paused: v.paused
+    });
+  }
+
+  function start() {
+    t0 = now();
+    rec.marks.t0 = 0;
+    try {
+      player = dashjs.MediaPlayer().create();
+      player.updateSettings({
+        debug: { logLevel: dashjs.Debug.LOG_LEVEL_NONE },
+        streaming: {
+          abr: {
+            ABRStrategy: strategy === 'bola' ? 'abrBola'
+              : strategy === 'throughput' ? 'abrThroughput' : 'abrDynamic',
+            bandwidthSafetyFactor: 0.9
+          },
+          buffer: {
+            // 默认 stableBufferTime=12s 会让 30s 窗口内始终停在「填充期」，
+            // 那时任何策略都走吞吐规则，BOLA 与 pure-throughput 完全同行为、测不出差异。
+            // 压到 4s 才能在窗口内进入 buffer 稳态，让策略差异显形。
+            fastSwitchEnabled: false,
+            stableBufferTime: 4,
+            bufferTimeAtTopQuality: 8,
+            bufferTimeAtTopQualityLongForm: 8,
+            initialBufferLevel: 0
+          }
+        }
+      });
+      bind();
+      player.initialize(v, src, false);
+      // 读回生效值：这是"策略真的切换了"的唯一硬证据，
+      // 若 abr_effective 与 abr_requested 不一致，该样本数据不可用于对比。
+      try {
+        const st = player.getSettings();
+        rec.abr_requested = strategy;
+        rec.abr_effective = st && st.streaming && st.streaming.abr && st.streaming.abr.ABRStrategy;
+      } catch (e) { rec.abr_readback_error = String(e); }
+      const p = v.play();
+      if (p && p.catch) p.catch(function (err) { rec.play_reject = err.message; });
+      tick = setInterval(sample, 200);
+    } catch (e) {
+      rec.error = 'init:' + String(e);
+      finish('init_error');
+      return;
+    }
+    // 墙钟窗口
+    setTimeout(function () {
+      if (!done) finish('window_elapsed');
+    }, windowMs);
+  }
+
+  function boot() {
+    if (!window.dashjs) { rec.error = 'no_dashjs'; return finish('boot'); }
+    const navEntry = performance.getEntriesByType('navigation')[0];
+    rec.page = navEntry ? { load: +navEntry.loadEventEnd.toFixed(1), dcl: +navEntry.domContentLoadedEventEnd.toFixed(1) } : null;
+    // 等浏览器就绪再计时：2×rAF + 300ms 静默，与 render_probe 口径一致
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { setTimeout(start, 300); });
+    });
+  }
+
+  if (document.readyState === 'complete') boot();
+  else window.addEventListener('load', boot);
+
+  // 硬超时：窗口 + 20s，防止 dash.js 卡在 loading 里永不上报
+  setTimeout(function () {
+    if (!done) { rec.error = rec.error || 'hard_timeout'; finish('hard_timeout'); }
+  }, windowMs + 20000);
+})();
+</script>
+</body>
+</html>

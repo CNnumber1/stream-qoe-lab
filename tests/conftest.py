@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-for rel in ("", "src/control", "src/orchestrator", "tools"):
+for rel in ("", "src", "src/control", "src/orchestrator", "tools"):
     p = ROOT / rel
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
